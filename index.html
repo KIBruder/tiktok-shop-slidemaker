@@ -114,7 +114,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 
 // Einstellungen
 const S=store.get('tt_set',{});
-if(S.key)$('key').value=S.key;if(S.model)$('model').value=S.model;if(S.style)$('style').value=S.style;if(S.imageEndpoint)$('imageEndpoint').value=S.imageEndpoint;if(S.imageKey)$('imageKey').value=S.imageKey;
+if(S.key)$('key').value=S.key;const savedModel=S.model==='gemini-2.5-flash-lite'?'gemini-3.5-flash-lite':(S.model||'gemini-3.5-flash-lite');$('model').value=savedModel;if(S.style)$('style').value=S.style;if(S.imageEndpoint)$('imageEndpoint').value=S.imageEndpoint;if(S.imageKey)$('imageKey').value=S.imageKey;
 $('saveS').onclick=()=>{store.set('tt_set',{key:$('key').value.trim(),model:$('model').value.trim(),style:$('style').value.trim(),imageEndpoint:$('imageEndpoint').value.trim(),imageKey:$('imageKey').value.trim()});alert('Gespeichert.')};
 
 $('ref').onchange=e=>{const f=e.target.files[0];if(!f){refImg=null;return}
@@ -207,8 +207,8 @@ $('go').onclick=async()=>{
 
 function addSlide(s,i){
   const d=document.createElement('div');d.className='slide';
-  d.innerHTML=`<canvas width="1080" height="1920" id="c${i}"></canvas><textarea id="t${i}">${esc(s.text)}</textarea>
-  <div class="acts"><button class="btn alt" data-r="${i}">Neues Bild</button><button class="btn alt" data-d="${i}">PNG</button></div>`;
+  const opts='<option value="-1">KI-Szene generieren</option>'+refImages.map((r,j)=>'<option value="'+j+'" '+(s.refIndex===j?'selected':'')+'>Referenz '+(j+1)+': '+esc(r.name).slice(0,22)+'</option>').join('');
+  d.innerHTML='<canvas width="1080" height="1920" id="c'+i+'"></canvas><textarea id="t'+i+'">'+esc(s.text)+'</textarea><label for="r'+i+'">Bildquelle</label><select id="r'+i+'">'+opts+'</select><div class="acts"><button class="btn alt" data-r="'+i+'">Neues Bild</button><button class="btn alt" data-d="'+i+'">PNG</button></div>';
   $('slideList').appendChild(d);
   $('t'+i).oninput=e=>{cur.slides[i].text=e.target.value;draw(i)};
   d.querySelector('[data-r]').onclick=()=>{cur.slides[i].seed=Math.floor(Math.random()*1e6);cur.slides[i].img=null;paint(i)};
