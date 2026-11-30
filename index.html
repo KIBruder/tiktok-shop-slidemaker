@@ -262,7 +262,8 @@ async function paint(i){
   const variation=s.seed?'Variation '+s.seed+'. ':'Scene '+(i+1)+'. ';
   const prompt=(variation+scene+'. CREATE A NEW TIKTOK SHOP PRODUCT AD PHOTOGRAPH, not a text card and not a reference-photo edit. Use all supplied reference images as product-identity references. Preserve exact product silhouette, proportions, color, visible branding and distinctive details. Product occupies roughly 40-60% of frame and is easy to inspect. Change location, angle, composition and background from source images. Realistic scale, natural light, sharp product focus, credible commercial lifestyle photography. Do not invent accessories, functions, labels, certifications or variants. No text, captions, badges, watermark or collage. '+st+', vertical 9:16.').slice(0,2400);
   const endpoint=cfg.imageEndpoint||'https://tiktok-shop-image-api.kibruder.workers.dev/generate';
-  const images=await Promise.all(refImages.slice(0,4).map(referenceDataUrl));
+  const selectedRefs=[ref,...refImages.filter((_,i)=>i!==idx)].slice(0,4);
+  const images=await Promise.all(selectedRefs.map(referenceDataUrl));
   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-Image-Key':cfg.imageKey},body:JSON.stringify({prompt,images})});
   if(!response.ok){let msg=await response.text();try{msg=JSON.parse(msg).error||msg}catch{}throw new Error('Bild-API ('+response.status+'): '+msg.slice(0,220))}
   const blob=await response.blob(),url=URL.createObjectURL(blob);
