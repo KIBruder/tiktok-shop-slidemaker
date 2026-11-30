@@ -350,7 +350,7 @@ async function paint(i){
   const prompt=(variation+scene+'. CREATE A NEW TIKTOK SHOP PRODUCT AD PHOTOGRAPH, not a text card and not a reference-photo edit. Use all supplied reference images as product-identity references. Preserve exact product silhouette, proportions, color, visible branding and distinctive details. Product occupies roughly 40-60% of frame and is easy to inspect. Change location, angle, composition and background from source images. Realistic scale, natural light, sharp product focus, credible commercial lifestyle photography. Do not invent accessories, functions, labels, certifications or variants. No text, captions, badges, watermark or collage. '+st+', vertical 9:16.').slice(0,2400);
   const endpoint=cfg.imageEndpoint||'https://tiktok-shop-image-api.kibruder.workers.dev/generate';
   const preferred=Array.isArray(window.__productRefIndices)&&window.__productRefIndices.length?window.__productRefIndices:[idx];
-  const ordered=[idx,...preferred.filter(n=>n!==idx),...refImages.map((_,n)=>n).filter(n=>n!==idx&&!preferred.includes(n))];
+  const ordered=[...(preferred.includes(idx)?[idx,...preferred.filter(n=>n!==idx)]:[...preferred,idx]),...refImages.map((_,n)=>n).filter(n=>n!==idx&&!preferred.includes(n))];
   const selectedRefs=[...new Set(ordered)].slice(0,3).map(n=>refImages[n]).filter(Boolean);
   const images=await Promise.all(selectedRefs.map(referenceDataUrl));
   async function requestImage(p){
