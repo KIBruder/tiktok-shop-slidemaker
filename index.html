@@ -312,7 +312,13 @@ $('go').onclick=async()=>{
     cur.slides.forEach((s,i)=>addSlide(s,i));
     progressStart(cur.slides.length,'Bilder werden generiert …');
     $('status').textContent=(cur.localMode?'Vorlagenmodus ohne Text-KI. ':'')+'Die Bildgenerierung läuft. Bitte Seite geöffnet lassen.';
-    const outcomes=await Promise.allSettled(cur.slides.map(async(s,i)=>{try{return await paint(i)}finally{progressDone++;progressUpdate('Erstelle TikTok-Shop-Bilder …')}}));
+    // In fester Reihenfolge generieren: Slide 1 zuerst, danach Slide 2 usw.
+    const outcomes=[];
+    for(let i=0;i<cur.slides.length;i++){
+      try{await paint(i);outcomes.push({status:'fulfilled',value:true})}
+      catch(error){outcomes.push({status:'rejected',reason:error})}
+      progressDone=i+1;progressUpdate('Erstelle Slide '+(i+1)+' von '+cur.slides.length+' …');
+    }
     const failed=outcomes.map((v,i)=>v.status==='rejected'?('Slide '+(i+1)+': '+v.reason.message):null).filter(Boolean);
     const succeeded=outcomes.length-failed.length;
     $('progressLabel').textContent=failed.length?'Generierung mit Fehlern beendet':'Bildgenerierung abgeschlossen';
@@ -347,7 +353,11 @@ async function paint(i){
   const st=cfg.style||'shot on iPhone, natural light, realistic commercial lifestyle photography';
   const scene=s.image_prompt||'A new everyday lifestyle scene featuring the referenced product';
   const variation=s.seed?'Variation '+s.seed+'. ':'Scene '+(i+1)+'. ';
-  const prompt=(variation+scene+'. CREATE A NEW TIKTOK SHOP PRODUCT AD PHOTOGRAPH, not a text card and not a reference-photo edit. Use all supplied reference images as product-identity references. Preserve exact product silhouette, proportions, color, visible branding and distinctive details. Product occupies roughly 40-60% of frame and is easy to inspect. Change location, angle, composition and background from source images. Realistic scale, natural light, sharp product focus, credible commercial lifestyle photography. Do not invent accessories, functions, labels, certifications or variants. No text, captions, badges, watermark or collage. '+st+', vertical 9:16.').slice(0,2400);
+  const apparel=/hoodie|jacke|mantel|shirt|t-?shirt|hose|kleid|schuh|sneaker|streetwear|pullover|sweatshirt|mode|bekleidung|leggings|socken/i.test(($('name').value||'')+' '+($('desc').value||''));
+  const humanDirection=apparel
+    ? 'Show the garment being worn by a real adult human model, not a mannequin, not a floating garment. Include a natural human head and face when framing allows, visible neck, shoulders, arms and realistic body proportions. Show how the garment fits on a person. '
+    : 'Show a real adult person naturally holding, handling or using the product where appropriate; include realistic hands and body context, not a floating object. ';
+  const prompt=(variation+scene+'. CREATE A NEW TIKTOK SHOP PRODUCT AD PHOTOGRAPH, not a text card and not a reference-photo edit. Use supplied reference images to identify the exact product type, shape, color, material and proportions. '+humanDirection+'The product must be the clear subject and occupy roughly 40-60% of frame. Change location, angle, composition and background from source images. Realistic scale, natural light, sharp product focus, credible candid smartphone lifestyle photography. Do not invent accessories, functions, labels, certifications or variants. Avoid adding readable text or fake logos. No captions, badges, watermark or collage. '+st+', vertical 9:16.').slice(0,2400);
   const endpoint=cfg.imageEndpoint||'https://tiktok-shop-image-api.kibruder.workers.dev/generate';
   const preferred=Array.isArray(window.__productRefIndices)&&window.__productRefIndices.length?window.__productRefIndices:[idx];
   const ordered=[...(preferred.includes(idx)?[idx,...preferred.filter(n=>n!==idx)]:[...preferred,idx]),...refImages.map((_,n)=>n).filter(n=>n!==idx&&!preferred.includes(n))];
@@ -360,7 +370,7 @@ async function paint(i){
   if(!response.ok){
     let msg=await response.text();try{msg=JSON.parse(msg).error||msg}catch{}
     if(/3030|flagged|moderation|safety/i.test(msg)){
-      const safePrompt=('Create a compliant, original vertical 9:16 commercial product photograph. Show only the referenced item, no person, no face, no readable logo, no brand lettering, no slogan, no text, no watermark. Preserve its general product type, color, material appearance and shape. Neutral everyday setting, realistic proportions, natural light, clean composition, product clearly visible. '+(s.scene_type==='detail'?'Close-up of fabric texture and construction.':s.scene_type==='in_use'?'Show the item arranged naturally in a simple everyday environment, without a person.':'Show the complete item clearly, centered and unobstructed. ')+' Do not add features, accessories or claims.').slice(0,1200);
+      const safePrompt=('Create a compliant, original vertical 9:16 TikTok Shop lifestyle product photograph. Use the reference images only to match the real product type, color, material and shape. '+humanDirection+(s.scene_type==='detail'?'Show a close but contextual detail while keeping the item worn or held by the adult model.':s.scene_type==='in_use'?'Show the adult naturally wearing or using the product in a believable everyday scene.':'Show the adult model wearing the complete item in a natural, realistic pose; product must be clearly visible. ')+' Realistic human anatomy, natural hands, authentic proportions, daylight, clean composition. No ghost mannequin, no floating product, no fake text, no added logo, no watermark, no claims or invented accessories.').slice(0,1400);
       response=await requestImage(safePrompt);
       if(!response.ok){let retryMsg=await response.text();try{retryMsg=JSON.parse(retryMsg).error||retryMsg}catch{}throw new Error('Bild-API ('+response.status+') auch nach sicherem Neuversuch: '+retryMsg.slice(0,180))}
     }else throw new Error('Bild-API ('+response.status+'): '+msg.slice(0,220));
