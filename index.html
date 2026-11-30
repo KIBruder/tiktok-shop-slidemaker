@@ -192,7 +192,7 @@ async function gemini(prompt){
   if(!raw)throw new Error('Die KI hat keine Textantwort geliefert. Bitte erneut versuchen.');
   let data;try{data=JSON.parse(raw.trim())}catch(e){throw new Error('Die KI-Antwort war kein gültiges JSON. Bitte erneut versuchen.');}
   if(!data||!Array.isArray(data.slides)||data.slides.length<2||data.slides.length>5)throw new Error('Ungültige Antwort: Es müssen 2 bis 5 Slides geliefert werden.');
-  data.slides=data.slides.map(s=>({text:String(s.text||'').slice(0,220),image_prompt:String(s.image_prompt||'')}));
+  data.slides=data.slides.map((s,i)=>({text:String(s.text||'').slice(0,180),scene_type:String(s.scene_type||(['hero','in_use','detail','benefit','close'][i]||'lifestyle')),image_prompt:String(s.image_prompt||'')}));
   data.hashtags=Array.isArray(data.hashtags)?data.hashtags.slice(0,7):[];
   data.hook_variants=Array.isArray(data.hook_variants)?data.hook_variants.slice(0,3):[];
   return data;
@@ -200,17 +200,19 @@ async function gemini(prompt){
 function buildPrompt(){
   const top=stats().filter(x=>x.n>=5&&x.g>0).slice(0,3).map(x=>x.k).join(', ');
   const n=+$('slides').value;
-  return `Du bist TikTok-Shop-Affiliate-Stratege für den deutschen Markt. Erstelle ein Foto-Karussell (Slideshow), das organisch wirkt, hohe Swipe-Rate und Kaufimpuls hat.
+  return `Du bist Creative Strategist für TikTok-Shop-Foto-Karussells in Deutschland. Erstelle eine ehrliche, kaufentscheidungsorientierte Produktgeschichte: Aufmerksamkeit UND qualifizierte Kaufklicks, nicht leere Views.
 Produkt: ${$('name').value}
 Preis: ${$('price').value||'unbekannt'} €
-Infos: ${$('desc').value||'keine verifizierten Produktdetails vorhanden. Erfinde KEINE Funktionen, Vorteile, Materialien, Leistungsdaten oder Einsatzmöglichkeiten. Nutze nur neutrale visuelle Szenen.'}
-Aktuell auf der FYP des Nutzers: ${$('fyp').value||'keine Angabe'}
-${top?'Diese Formate haben beim Nutzer mindestens 5 Posts und positive GMV-Daten: '+top+'. Bevorzuge sie leicht, aber teste weiterhin Alternativen.':''}
-Wähle selbst das passendste Format für dieses Produkt (z. B. POV, Storytime, GRWM, "Das hab ich nicht früher gefunden", Liste/Top-Finds, Vorher/Nachher, Alltagsproblem-Lösung, "Dinge, die ich mir kaufen würde").
-Anzahl Slides: ${n?n:'wähle 3-5 je nach Format'}.
-Regeln: Slide 1 = starker Hook (max 9 Wörter, Neugier oder Problem). Letzte Slide = Call-to-Action zum Warenkorb/Shop-Link. Slide-Text kurz (max 14 Wörter), umgangssprachlich, Gen-Z-nah, keine Gesundheits- oder Heilversprechen, keine erfundenen Erfahrungsberichte oder Zahlen, keine Behauptungen wie "nutze ich seit Wochen". Preisvorteil nur nennen, wenn Preis bekannt.
-image_prompt: Englisch, beschreibt eine authentische Handyfoto-Szene im Hochformat (Alltagssituation, passendes Umfeld, Person nur von hinten oder Hände/Ausschnitt), das Produkt nur grob als Objekt, keine Marken, kein Text im Bild.
-Gib genau 3 unterschiedliche Hook-Varianten zurück. Wähle eine davon als hook und verwende sie als Text der ersten Slide. Antworte NUR als JSON: {"format":"","why":"1 Satz warum dieses Format","hook":"","hook_variants":["","",""],"slides":[{"text":"","image_prompt":""}],"caption":"max 150 Zeichen inkl. Hook und Frage/CTA","hashtags":["5-7 passende, ohne #"]}`;
+Infos: ${$('desc').value||'Keine verifizierten Produktdetails. Erfinde keine Funktionen, Materialien, Maße, Leistungsdaten oder Einsatzmöglichkeiten.'}
+FYP-Kontext: ${$('fyp').value||'keine Angabe'}
+${top?'Eigene Formate mit mindestens 5 Posts und GMV: '+top+'. Nur leicht bevorzugen; weiter testen.':''}
+Wähle ein passendes Format: Produkt-Spotlight, Problem-Lösung, POV, Alltagssituation, Geschenkidee, Vergleich oder Varianten.
+Anzahl Slides: ${n?n:'3-5 passend zum Produkt'}.
+Dramaturgie: Slide 1 stärkstes klares Produktbild plus konkreter Hook. Produkt nicht künstlich verstecken. Danach Alltag/Größenkontext, relevante Detailaufnahme, belegbarer Nutzen bzw. Kaufunsicherheit und abschließender Shop-CTA. Bei weniger Slides Schritte sinnvoll verdichten.
+Käuferfragen priorisieren: Wie groß ist es? Wie sieht Material/Verarbeitung aus? Wie wird es verwendet? Was ist enthalten? Welche Varianten gibt es? Beantworte nur Fragen, die die Eingaben belegen. Sonst Käufer auf Produktdetails/Varianten im Shop verweisen.
+Texte: Hook max. 8 Wörter, meist 3-10 Wörter je Slide, eine Aussage pro Slide. Keine erfundenen Reviews, Tests, Rabatte, Lieferzeiten, Material-/Größenangaben, persönliche Erfahrungen, Heilversprechen oder künstliche Knappheit. Preis nur verwenden, wenn angegeben.
+Bildprompts: Englisch, 9:16, jeweils eigenständiges neues realistisches TikTok-Shop-Werbefoto. Produkt muss klar und groß (ca. 40-60% Bildfläche) erkennbar sein. Referenzbilder sind verbindliche Identitätsreferenzen: Produktform, Proportionen, Farbe und Details bewahren; neue Umgebung, Perspektive und Komposition. Variiere Hero, Anwendung, Nahaufnahme, Nutzenkontext und Abschlussbild. Keine leeren Farbflächen, erfundenen Zubehörteile, deformierten Hände, Text oder Wasserzeichen. Text wird separat überlagert.
+Gib genau 3 Hook-Varianten zurück und verwende die stärkste auf Slide 1. Antworte NUR als JSON: {"format":"","why":"","hook":"","hook_variants":["","",""],"slides":[{"text":"","scene_type":"hero|in_use|detail|benefit|close","image_prompt":""}],"caption":"max 150 Zeichen, hilfreich und suchbar","hashtags":["5-7 passende, ohne #"]}`
 }
 $('go').onclick=async()=>{
   if(!$('name').value.trim()){$('status').textContent='Bitte Produktname eingeben.';return}
@@ -257,10 +259,10 @@ async function paint(i){
   const st=cfg.style||'shot on iPhone, natural light, realistic commercial lifestyle photography';
   const scene=s.image_prompt||'A new everyday lifestyle scene featuring the referenced product';
   const variation=s.seed?'Variation '+s.seed+'. ':'Scene '+(i+1)+'. ';
-  const prompt=(variation+scene+'. Create a visibly different scene from the reference photo: change the location, camera angle, composition and surrounding environment. The reference is ONLY for the product identity. Do not reproduce its original background, pose, mannequin, bedding, framing or product-catalog setup. Keep the product itself faithful and clearly visible. '+st+', authentic candid smartphone photography, premium TikTok Shop creative, vertical portrait 9:16, no added text, no watermark.').slice(0,2400);
+  const prompt=(variation+scene+'. CREATE A NEW TIKTOK SHOP PRODUCT AD PHOTOGRAPH, not a text card and not a reference-photo edit. Use all supplied reference images as product-identity references. Preserve exact product silhouette, proportions, color, visible branding and distinctive details. Product occupies roughly 40-60% of frame and is easy to inspect. Change location, angle, composition and background from source images. Realistic scale, natural light, sharp product focus, credible commercial lifestyle photography. Do not invent accessories, functions, labels, certifications or variants. No text, captions, badges, watermark or collage. '+st+', vertical 9:16.').slice(0,2400);
   const endpoint=cfg.imageEndpoint||'https://tiktok-shop-image-api.kibruder.workers.dev/generate';
-  const image=await referenceDataUrl(ref);
-  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-Image-Key':cfg.imageKey},body:JSON.stringify({prompt,images:[image]})});
+  const images=await Promise.all(refImages.slice(0,4).map(referenceDataUrl));
+  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-Image-Key':cfg.imageKey},body:JSON.stringify({prompt,images})});
   if(!response.ok){let msg=await response.text();try{msg=JSON.parse(msg).error||msg}catch{}throw new Error('Bild-API ('+response.status+'): '+msg.slice(0,220))}
   const blob=await response.blob(),url=URL.createObjectURL(blob);
   try{s.img=await loadImg(url)}finally{setTimeout(()=>URL.revokeObjectURL(url),60000)}
