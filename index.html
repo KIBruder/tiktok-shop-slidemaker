@@ -117,8 +117,14 @@ const S=store.get('tt_set',{});
 if(S.key)$('key').value=S.key;const savedModel=S.model==='gemini-2.5-flash-lite'?'gemini-3.5-flash-lite':(S.model||'gemini-3.5-flash-lite');$('model').value=savedModel;if(S.style)$('style').value=S.style;if(S.imageEndpoint)$('imageEndpoint').value=S.imageEndpoint;if(S.imageKey)$('imageKey').value=S.imageKey;
 $('saveS').onclick=()=>{store.set('tt_set',{key:$('key').value.trim(),model:$('model').value.trim(),style:$('style').value.trim(),imageEndpoint:$('imageEndpoint').value.trim(),imageKey:$('imageKey').value.trim()});alert('Gespeichert.')};
 
-$('ref').onchange=e=>{const f=e.target.files[0];if(!f){refImg=null;return}
-  const i=new Image();i.onload=()=>refImg=i;i.src=URL.createObjectURL(f)};
+$('ref').onchange=async e=>{
+  const files=Array.from(e.target.files||[]).slice(0,8);refImages=[];$('refPreview').innerHTML='';
+  if(!files.length){$('refInfo').textContent='Keine Referenzbilder ausgewählt.';return}
+  try{refImages=await Promise.all(files.map(file=>new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>resolve({name:file.name,img,url});img.onerror=()=>reject(new Error('Bild konnte nicht geladen werden: '+file.name));img.src=url})));
+    $('refInfo').textContent=refImages.length+' Referenzbild(er) geladen. Slide 2 nutzt automatisch Bild 1; weitere Bilder kannst du direkt je Slide auswählen.';
+    $('refPreview').innerHTML=refImages.map((r,i)=>'<img class="refThumb" src="'+r.url+'" alt="Referenz '+(i+1)+'" title="'+esc(r.name)+'">').join('');
+  }catch(err){$('refInfo').textContent=err.message;refImages=[]}
+};
 
 // Tracker-Daten
 const posts=()=>store.get('tt_posts',[]);
