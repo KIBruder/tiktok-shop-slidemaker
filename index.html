@@ -154,10 +154,10 @@ function localGenerate(){
   const cleanDesc=desc||'Keine bestätigten Produktdetails angegeben. Deshalb keine konkreten Produktfunktionen behaupten.';
   const hooks=['Das hätte ich früher entdecken sollen','Kleiner Fund für den Alltag','Schau dir diesen praktischen Fund an'];
   const slides=[
-    {text:hooks[0],image_prompt:`A candid smartphone photo in a realistic everyday home setting, a person noticing a ${product} on a tidy table, natural window light, authentic imperfect iPhone photography, vertical 9:16, no logos, no text`},
-    {text:product, image_prompt:`A neutral realistic smartphone photo of a ${product} as an ordinary object in a suitable everyday setting, natural light, authentic phone camera look, vertical 9:16, no logos, no text`},
-    {text:cleanDesc.slice(0,90),image_prompt:`A candid lifestyle smartphone photo showing an everyday context related to ${product}, realistic home environment, natural light, vertical 9:16, no logos, no text`},
-    {text:'Wenn es zu dir passt: im Shop ansehen',image_prompt:`A simple realistic smartphone photo of a ${product} in a clean everyday setting, natural light, vertical 9:16, no logos, no text`}
+    {text:hooks[0],image_prompt:`A spontaneous first-impression lifestyle photograph: ${product} being discovered in a stylish real home, naturally placed in the scene, close but not cropped, warm daylight, authentic handheld iPhone camera, distinctly different background from the reference product photo`},
+    {text:product,image_prompt:`A premium but believable product-in-use photograph of ${product}, shown clearly in a suitable everyday environment, three-quarter camera angle, realistic materials and proportions, uncluttered composition, new location and camera framing`},
+    {text:cleanDesc.slice(0,90),image_prompt:`A contextual lifestyle photograph showing how ${product} fits naturally into an everyday routine, candid moment, believable environment, human presence only if appropriate, different setting and camera angle from previous slides`},
+    {text:'Wenn es zu dir passt: im Shop ansehen',image_prompt:`A polished final TikTok Shop lifestyle photograph of ${product} in an attractive but realistic setting, clear full product visibility, inviting natural light, strong composition with negative space for overlay text, new scene not resembling the reference photo`}
   ];
   const chosen=slides.slice(0,Math.max(2,Math.min(5,count)));
   return {localMode:true,format:'POV / Alltagsfund',why:'Lokaler Vorlagenmodus ohne externe Text-KI. Aussagen basieren nur auf deinen Eingaben.',hook:hooks[0],hook_variants:hooks,slides:chosen,caption:`${hooks[0]}: ${product}${price?' für '+price+' €':''}. Würdest du es ausprobieren?`,hashtags:['tiktokshop','musthave','alltagshelfer','fundstück','shopping']};
@@ -206,8 +206,9 @@ $('go').onclick=async()=>{
     $('slideList').innerHTML='';
     cur.slides.forEach((s,i)=>addSlide(s,i));
     $('status').textContent=(cur.localMode?'Vorlagenmodus ohne Text-KI. ':'')+'Bilder werden erzeugt (kann je Slide 10-30 s dauern) …';
-    await Promise.all(cur.slides.map((s,i)=>paint(i)));
-    $('status').textContent=(cur.localMode?'Fertig im lokalen Vorlagenmodus. Für KI-Texte optional Gemini-Key hinterlegen. ':'Fertig. ')+ 'Text und Bild pro Slide lassen sich noch ändern.';
+    const outcomes=await Promise.allSettled(cur.slides.map((s,i)=>paint(i)));
+    const failed=outcomes.map((v,i)=>v.status==='rejected'?('Slide '+(i+1)+': '+v.reason.message):null).filter(Boolean);
+    $('status').textContent=failed.length?'Teilweise fertig. '+failed.join(' | '):((cur.localMode?'Fertig im lokalen Vorlagenmodus. Für KI-Texte optional Gemini-Key hinterlegen. ':'Fertig. ')+'Alle Slides wurden generiert. Text und Bild lassen sich noch ändern.');
   }catch(e){$('status').textContent='Fehler: '+e.message}
   $('go').disabled=false;
 };
@@ -219,7 +220,7 @@ function addSlide(s,i){
   $('slideList').appendChild(d);
   $('t'+i).oninput=e=>{cur.slides[i].text=e.target.value;draw(i)};
   $('r'+i).onchange=e=>{cur.slides[i].refIndex=Number(e.target.value);cur.slides[i].img=null;paint(i).catch(err=>$('status').textContent='Fehler: '+err.message)};
-  d.querySelector('[data-r]').onclick=()=>{cur.slides[i].refIndex=-1;$('r'+i).value='-1';cur.slides[i].seed=Math.floor(Math.random()*1e6);cur.slides[i].img=null;paint(i).catch(err=>$('status').textContent='Fehler: '+err.message)};
+  d.querySelector('[data-r]').onclick=async()=>{const s=cur.slides[i];if(!refImages.length){$('status').textContent='Bitte zuerst ein Produkt-Referenzbild hochladen.';return;}s.refIndex=Number($('r'+i).value);if(!Number.isInteger(s.refIndex)||s.refIndex<0)s.refIndex=0;s.seed=Math.floor(Math.random()*1e9);s.img=null;const b=d.querySelector('[data-r]');b.disabled=true;b.textContent='Wird generiert …';$('status').textContent='Neue Bildvariante für Slide '+(i+1)+' wird erstellt …';try{await paint(i);$('status').textContent='Slide '+(i+1)+' wurde neu generiert.'}catch(err){$('status').textContent='Fehler in Slide '+(i+1)+': '+err.message}finally{b.disabled=false;b.textContent='Neues Bild'}};
   d.querySelector('[data-d]').onclick=()=>dl(i);
 }
 function loadImg(src){return new Promise((res,rej)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>rej(new Error('Bild nicht geladen'));im.src=src})}
@@ -233,7 +234,9 @@ async function paint(i){
   if(!ref){s.img=null;draw(i);throw new Error('Lade zuerst mindestens ein Produkt-Referenzbild hoch. Die KI kopiert keine Referenzbilder als fertige Slides.');}
   if(!cfg.imageKey){s.img=null;draw(i);throw new Error('Bild-API-Schlüssel fehlt. Trage ihn einmal unter Einstellungen ein.');}
   const st=cfg.style||'shot on iPhone, natural light, realistic commercial lifestyle photography';
-  const prompt=(s.image_prompt+', '+st+', authentic TikTok Shop product advertising photo, natural candid composition, clean product focus, vertical 9:16').slice(0,2200);
+  const scene=s.image_prompt||'A new everyday lifestyle scene featuring the referenced product';
+  const variation=s.seed?'Variation '+s.seed+'. ':'Scene '+(i+1)+'. ';
+  const prompt=(variation+scene+'. Create a visibly different scene from the reference photo: change the location, camera angle, composition and surrounding environment. The reference is ONLY for the product identity. Do not reproduce its original background, pose, mannequin, bedding, framing or product-catalog setup. Keep the product itself faithful and clearly visible. '+st+', authentic candid smartphone photography, premium TikTok Shop creative, vertical portrait 9:16, no added text, no watermark.').slice(0,2400);
   const endpoint=cfg.imageEndpoint||'https://tiktok-shop-image-api.kibruder.workers.dev/generate';
   const image=await referenceDataUrl(ref);
   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-Image-Key':cfg.imageKey},body:JSON.stringify({prompt,images:[image]})});
