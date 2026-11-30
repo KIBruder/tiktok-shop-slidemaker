@@ -198,7 +198,7 @@ $('go').onclick=async()=>{
   $('go').disabled=true;$('status').textContent='Text wird geschrieben …';
   try{
     cur=await gemini(buildPrompt());
-    cur.slides.forEach((s,i)=>{if(s.refIndex===undefined)s.refIndex=(i===1&&refImages.length)?0:-1});
+    cur.slides.forEach(s=>{if(s.refIndex===undefined)s.refIndex=refImages.length?0:-1});
     $('fmt').textContent='Format: '+(cur.format||'Nicht angegeben');$('why').textContent=cur.why||'';
     if(cur.hook_variants?.length){$('why').textContent+=' | Hook-Alternativen: '+cur.hook_variants.join(' / ')}
     $('cap').textContent=cur.caption+'\n\n'+cur.hashtags.map(h=>'#'+h.replace('#','')).join(' ')+'\n#ki #werbung';
@@ -214,7 +214,7 @@ $('go').onclick=async()=>{
 
 function addSlide(s,i){
   const d=document.createElement('div');d.className='slide';
-  const opts='<option value="-1">KI-Szene generieren</option>'+refImages.map((r,j)=>'<option value="'+j+'" '+(s.refIndex===j?'selected':'')+'>Referenz '+(j+1)+': '+esc(r.name).slice(0,22)+'</option>').join('');
+  const opts=refImages.map((r,j)=>'<option value="'+j+'" '+(s.refIndex===j?'selected':'')+'>KI-Szene mit Referenz '+(j+1)+': '+esc(r.name).slice(0,22)+'</option>').join('')||'<option value="-1">Bitte erst Referenzbilder hochladen</option>';
   d.innerHTML='<canvas width="1080" height="1920" id="c'+i+'"></canvas><textarea id="t'+i+'">'+esc(s.text)+'</textarea><label for="r'+i+'">Bildquelle</label><select id="r'+i+'">'+opts+'</select><div class="acts"><button class="btn alt" data-r="'+i+'">Neues Bild</button><button class="btn alt" data-d="'+i+'">PNG</button></div>';
   $('slideList').appendChild(d);
   $('t'+i).oninput=e=>{cur.slides[i].text=e.target.value;draw(i)};
@@ -223,20 +223,23 @@ function addSlide(s,i){
   d.querySelector('[data-d]').onclick=()=>dl(i);
 }
 function loadImg(src){return new Promise((res,rej)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>rej(new Error('Bild nicht geladen'));im.src=src})}
+async function referenceDataUrl(ref){
+  const img=ref.img,w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,scale=Math.min(1,512/Math.max(w,h));
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);return canvas.toDataURL('image/jpeg',0.86);
+}
 async function paint(i){
-  const s=cur.slides[i];
-  if(Number.isInteger(s.refIndex)&&s.refIndex>=0&&refImages[s.refIndex]){s.img=refImages[s.refIndex].img;draw(i);return}
-  if(!s.img){
-    const cfg=store.get('tt_set',{});
-    if(!cfg.imageKey){draw(i);$('status').textContent='Bild-API-Schlüssel fehlt noch. Text und PNG-Vorlage sind verfügbar.';return}
-    const st=cfg.style||'shot on iPhone, natural light';
-    const prompt=(s.image_prompt+', '+st).slice(0,1400);
-    const endpoint=cfg.imageEndpoint||'https://tiktok-shop-image-api.kibruder.workers.dev/generate';
-    const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-Image-Key':cfg.imageKey},body:JSON.stringify({prompt})});
-    if(!response.ok){const msg=await response.text();throw new Error('Bild-API ('+response.status+'): '+msg.slice(0,180))}
-    const blob=await response.blob(),url=URL.createObjectURL(blob);
-    try{s.img=await loadImg(url)}finally{setTimeout(()=>URL.revokeObjectURL(url),60000)}
-  }
+  const s=cur.slides[i],cfg=store.get('tt_set',{}),idx=Number.isInteger(s.refIndex)?s.refIndex:0,ref=refImages[idx];
+  if(!ref){s.img=null;draw(i);throw new Error('Lade zuerst mindestens ein Produkt-Referenzbild hoch. Die KI kopiert keine Referenzbilder als fertige Slides.');}
+  if(!cfg.imageKey){s.img=null;draw(i);throw new Error('Bild-API-Schlüssel fehlt. Trage ihn einmal unter Einstellungen ein.');}
+  const st=cfg.style||'shot on iPhone, natural light, realistic commercial lifestyle photography';
+  const prompt=(s.image_prompt+', '+st+', authentic TikTok Shop product advertising photo, natural candid composition, clean product focus, vertical 9:16').slice(0,2200);
+  const endpoint=cfg.imageEndpoint||'https://tiktok-shop-image-api.kibruder.workers.dev/generate';
+  const image=await referenceDataUrl(ref);
+  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-Image-Key':cfg.imageKey},body:JSON.stringify({prompt,images:[image]})});
+  if(!response.ok){let msg=await response.text();try{msg=JSON.parse(msg).error||msg}catch{}throw new Error('Bild-API ('+response.status+'): '+msg.slice(0,220))}
+  const blob=await response.blob(),url=URL.createObjectURL(blob);
+  try{s.img=await loadImg(url)}finally{setTimeout(()=>URL.revokeObjectURL(url),60000)}
   draw(i);
 }
 function draw(i){
