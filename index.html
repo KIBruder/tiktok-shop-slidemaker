@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slidemaker für TikTok Shop</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f3f8;--ink:#14171f;--mute:#5d6577;--card:#fff;--line:#d9deea;--hot:#ff2d55;--teal:#00a99d}
+@media(prefers-color-scheme:dark){:root{--bg:#10131a;--ink:#eef0f6;--mute:#9aa3b8;--card:#1a1e29;--line:#2c3243}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:34px;font-weight:800;letter-spacing:-.03em;margin:8px 0 4px}
+h2{font-size:20px;margin:0 0 12px}
+p.sub{color:var(--mute);margin:0 0 18px;max-width:60ch}
+nav{display:flex;gap:6px;margin-bottom:18px;border-bottom:2px solid var(--line)}
+nav button{background:none;border:0;padding:10px 14px;font:600 15px inherit;font-family:inherit;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+nav button.on{color:var(--ink);border-color:var(--hot)}
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+input,textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{min-height:70px;resize:vertical}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--teal);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+.btn{background:var(--hot);color:#fff;border:0;border-radius:10px;padding:13px 18px;font:800 16px inherit;font-family:inherit;cursor:pointer;width:100%;margin-top:14px}
+.btn.alt{background:var(--ink);color:var(--bg);width:auto;padding:9px 14px;font-size:14px;margin:0}
+.btn:disabled{opacity:.5;cursor:wait}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.warn{border-left:4px solid var(--hot);padding:8px 12px;background:var(--bg);font-size:14px;margin-top:12px}
+.slides{display:flex;gap:12px;overflow-x:auto;padding-bottom:10px}
+.slide{flex:0 0 220px}
+.slide canvas{width:220px;height:391px;border-radius:12px;display:block;background:#222}
+.slide textarea{min-height:58px;margin-top:6px;font-size:14px}
+.slide .acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.out{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}
+.good{color:var(--teal);font-weight:800}
+.status{min-height:20px}.muted{color:var(--mute)}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:2px 8px;font-size:12px;margin-left:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Slidemaker für TikTok Shop</h1>
+<p class="sub">Produkt rein, fertige Karussell-Slides raus. Das Tool wählt das Format, schreibt Text und erzeugt die Bilder. Der Tracker lehrt es, was bei dir verkauft.</p>
+<nav>
+<button class="on" data-t="gen">Generator</button>
+<button data-t="trk">Tracker</button>
+<button data-t="set">Einstellungen</button>
+</nav>
+
+<section id="gen" class="panel on">
+<div class="card">
+<label for="name">Produktname</label><input id="name" placeholder="z. B. Mini-Mixer zum Aufladen">
+<div class="row">
+<div><label for="price">Preis (€)</label><input id="price" inputmode="decimal" placeholder="19,99"></div>
+<div><label for="slides">Anzahl Slides</label><select id="slides"><option value="0">Tool entscheidet</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+</div>
+<label for="desc">Beschreibung / Vorteile (optional)</label><textarea id="desc" placeholder="Was kann es, für wen ist es?"></textarea>
+<label for="fyp">Was läuft gerade auf deiner FYP? (optional)</label><textarea id="fyp" placeholder="Formate, Sprüche, Sounds, Trends, die du aktuell siehst"></textarea>
+<label for="ref">Offizielles Produktbild aus dem Shop (optional, wird Slide 2)</label><input id="ref" type="file" accept="image/*">
+<button class="btn" id="go">Slides generieren</button>
+<div class="note status" id="status" role="status" aria-live="polite"></div>
+<div class="warn">Aussagen bleiben ehrlich: keine erfundenen Erfahrungsberichte. KI-Inhalte in TikTok als „KI-generiert“ kennzeichnen.</div>
+</div>
+
+<div id="result" style="display:none">
+<div class="card"><h2 id="fmt"></h2><div class="note" id="why"></div></div>
+<div class="card"><h2>Slides</h2><div class="slides" id="slideList"></div>
+<button class="btn alt" id="dlAll" style="margin-top:10px">Alle als PNG laden</button></div>
+<div class="card"><h2>Caption &amp; Hashtags</h2><div class="out" id="cap"></div>
+<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn alt" id="copyCap">Kopieren</button><button class="btn alt" id="toTrk">Im Tracker anlegen</button></div></div>
+</div>
+</section>
+
+<section id="trk" class="panel">
+<div class="card"><h2>Neuer Post</h2>
+<div class="row"><div><label for="tf">Format</label><input id="tf"></div><div><label for="th">Hook</label><input id="th"></div></div>
+<div class="row"><div><label for="tp">Produkt</label><input id="tp"></div><div><label for="tv">Views</label><input id="tv" inputmode="numeric"></div></div>
+<div class="row"><div><label for="tc">Klicks</label><input id="tc" inputmode="numeric"></div><div><label for="ts">Verkäufe</label><input id="ts" inputmode="numeric"></div></div>
+<label for="tg">GMV (€)</label><input id="tg" inputmode="decimal">
+<button class="btn" id="saveP">Post speichern</button></div>
+<div class="card"><h2>Auswertung nach Format</h2><div class="scroll"><table id="stat"></table></div>
+<div class="note">Formate werden erst ab 5 erfassten Posts stärker gewichtet. Vorher bleibt die Auswahl explorativ, damit kleine Stichproben nicht überinterpretiert werden.</div></div>
+<div class="card"><h2>Alle Posts</h2><div class="scroll"><table id="posts"></table></div>
+<button class="btn alt" id="clr" style="margin-top:10px">Alles löschen</button></div>
+</section>
+
+<section id="set" class="panel">
+<div class="card"><h2>Zugang (kostenlos)</h2>
+<label for="key">Gemini API-Key</label><input id="key" type="password" placeholder="aistudio.google.com/apikey">
+<label for="model">Textmodell</label><input id="model" value="gemini-2.0-flash">
+<label for="style">Bildstil-Zusatz</label><input id="style" value="shot on iPhone, natural light, slightly imperfect, candid, no text, no logos">
+<button class="btn" id="saveS">Speichern</button>
+<div class="note">Der Key bleibt nur in deinem Browser (localStorage). Bilder kommen von Pollinations (gratis, ohne Key). Free-Tier-Limits ändern sich, bei Fehlern kurz warten oder Modellnamen anpassen.</div></div>
+</section>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let cur=null, refImg=null;
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button,.panel').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');$(b.dataset.t).classList.add('on');if(b.dataset.t==='trk')renderTrk();
+});
+
+// Einstellungen
+const S=store.get('tt_set',{});
+if(S.key)$('key').value=S.key;if(S.model)$('model').value=S.model;if(S.style)$('style').value=S.style;
+$('saveS').onclick=()=>{store.set('tt_set',{key:$('key').value.trim(),model:$('model').value.trim(),style:$('style').value.trim()});alert('Gespeichert.')};
+
+$('ref').onchange=e=>{const f=e.target.files[0];if(!f){refImg=null;return}
+  const i=new Image();i.onload=()=>refImg=i;i.src=URL.createObjectURL(f)};
+
+// Tracker-Daten
+const posts=()=>store.get('tt_posts',[]);
+function stats(){
+  const m={};posts().forEach(p=>{const k=(p.format||'?').trim();m[k]=m[k]||{n:0,v:0,s:0,g:0};m[k].n++;m[k].v+=+p.views||0;m[k].s+=+p.sales||0;m[k].g+=+p.gmv||0});
+  return Object.entries(m).map(([k,x])=>({k,...x,rpm:x.v?x.g/x.v*1000:0})).sort((a,b)=>b.rpm-a.rpm);
+}
+function renderTrk(){
+  const st=stats();
+  $('stat').innerHTML='<tr><th>Format</th><th>Posts</th><th>Views</th><th>Verk.</th><th>GMV</th><th>€/1000 Views</th></tr>'+
+   st.map((x,i)=>`<tr><td>${esc(x.k)}</td><td>${x.n}</td><td>${x.v}</td><td>${x.s}</td><td>${x.g.toFixed(2)}</td><td class="${i===0&&x.g>0?'good':''}">${x.rpm.toFixed(2)}</td></tr>`).join('');
+  $('posts').innerHTML='<tr><th>Datum</th><th>Format</th><th>Produkt</th><th>Views</th><th>Klicks</th><th>Verk.</th><th>GMV</th></tr>'+
+   posts().slice().reverse().map(p=>`<tr><td>${p.date}</td><td>${esc(p.format)}</td><td>${esc(p.product)}</td><td>${p.views||0}</td><td>${p.clicks||0}</td><td>${p.sales||0}</td><td>${p.gmv||0}</td></tr>`).join('');
+}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('saveP').onclick=()=>{
+  const a=posts();a.push({date:new Date().toLocaleDateString('de-DE'),format:$('tf').value,hook:$('th').value,product:$('tp').value,views:$('tv').value,clicks:$('tc').value,sales:$('ts').value,gmv:($('tg').value||'').replace(',','.')});
+  store.set('tt_posts',a);['tf','th','tp','tv','tc','ts','tg'].forEach(i=>$(i).value='');renderTrk();
+};
+$('clr').onclick=()=>{if(confirm('Wirklich alle Posts löschen?')){store.set('tt_posts',[]);renderTrk()}};
+$('toTrk').onclick=()=>{if(!cur)return;$('tf').value=cur.format;$('th').value=cur.hook;$('tp').value=$('name').value;
+  document.querySelector('[data-t=trk]').click()};
+
+// Generierung
+async function gemini(prompt){
+  const s=store.get('tt_set',{});if(!s.key)throw new Error('Bitte zuerst den Gemini-Key unter Einstellungen eintragen.');
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${s.model||'gemini-2.0-flash'}:generateContent?key=${s.key}`,{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',temperature:1}})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error?.message||'API-Fehler');
+  const raw=j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'';
+  if(!raw)throw new Error('Die KI hat keine Textantwort geliefert. Bitte erneut versuchen.');
+  let data;try{data=JSON.parse(raw.replace(/^```(?:json)?\\s*/i,'').replace(/```\\s*$/,'').trim())}catch(e){throw new Error('Die KI-Antwort war kein gültiges JSON. Bitte erneut versuchen.');}
+  if(!data||!Array.isArray(data.slides)||data.slides.length<2||data.slides.length>5)throw new Error('Ungültige Antwort: Es müssen 2 bis 5 Slides geliefert werden.');
+  data.slides=data.slides.map(s=>({text:String(s.text||'').slice(0,220),image_prompt:String(s.image_prompt||'')}));
+  data.hashtags=Array.isArray(data.hashtags)?data.hashtags.slice(0,7):[];
+  data.hook_variants=Array.isArray(data.hook_variants)?data.hook_variants.slice(0,3):[];
+  return data;
+}
+function buildPrompt(){
+  const top=stats().filter(x=>x.n>=5&&x.g>0).slice(0,3).map(x=>x.k).join(', ');
+  const n=+$('slides').value;
+  return `Du bist TikTok-Shop-Affiliate-Stratege für den deutschen Markt. Erstelle ein Foto-Karussell (Slideshow), das organisch wirkt, hohe Swipe-Rate und Kaufimpuls hat.
+Produkt: ${$('name').value}
+Preis: ${$('price').value||'unbekannt'} €
+Infos: ${$('desc').value||'keine verifizierten Produktdetails vorhanden. Erfinde KEINE Funktionen, Vorteile, Materialien, Leistungsdaten oder Einsatzmöglichkeiten. Nutze nur neutrale visuelle Szenen.'}
+Aktuell auf der FYP des Nutzers: ${$('fyp').value||'keine Angabe'}
+${top?'Diese Formate haben beim Nutzer mindestens 5 Posts und positive GMV-Daten: '+top+'. Bevorzuge sie leicht, aber teste weiterhin Alternativen.':''}
+Wähle selbst das passendste Format für dieses Produkt (z. B. POV, Storytime, GRWM, "Das hab ich nicht früher gefunden", Liste/Top-Finds, Vorher/Nachher, Alltagsproblem-Lösung, "Dinge, die ich mir kaufen würde").
+Anzahl Slides: ${n?n:'wähle 3-5 je nach Format'}.
+Regeln: Slide 1 = starker Hook (max 9 Wörter, Neugier oder Problem). Letzte Slide = Call-to-Action zum Warenkorb/Shop-Link. Slide-Text kurz (max 14 Wörter), umgangssprachlich, Gen-Z-nah, keine Gesundheits- oder Heilversprechen, keine erfundenen Erfahrungsberichte oder Zahlen, keine Behauptungen wie "nutze ich seit Wochen". Preisvorteil nur nennen, wenn Preis bekannt.
+image_prompt: Englisch, beschreibt eine authentische Handyfoto-Szene im Hochformat (Alltagssituation, passendes Umfeld, Person nur von hinten oder Hände/Ausschnitt), das Produkt nur grob als Objekt, keine Marken, kein Text im Bild.
+Gib genau 3 unterschiedliche Hook-Varianten zurück. Wähle eine davon als hook und verwende sie als Text der ersten Slide. Antworte NUR als JSON: {"format":"","why":"1 Satz warum dieses Format","hook":"","hook_variants":["","",""],"slides":[{"text":"","image_prompt":""}],"caption":"max 150 Zeichen inkl. Hook und Frage/CTA","hashtags":["5-7 passende, ohne #"]}`;
+}
+$('go').onclick=async()=>{
+  if(!$('name').value.trim()){$('status').textContent='Bitte Produktname eingeben.';return}
+  $('go').disabled=true;$('status').textContent='Text wird geschrieben …';
+  try{
+    cur=await gemini(buildPrompt());
+    $('fmt').textContent='Format: '+(cur.format||'Nicht angegeben');$('why').textContent=cur.why||'';
+    if(cur.hook_variants?.length){$('why').textContent+=' | Hook-Alternativen: '+cur.hook_variants.join(' / ')}
+    $('cap').textContent=cur.caption+'\n\n'+cur.hashtags.map(h=>'#'+h.replace('#','')).join(' ')+'\n#ki #werbung';
+    $('result').style.display='block';
+    $('slideList').innerHTML='';
+    cur.slides.forEach((s,i)=>addSlide(s,i));
+    $('status').textContent='Bilder werden erzeugt (kann je Slide 10-30 s dauern) …';
+    await Promise.all(cur.slides.map((s,i)=>paint(i)));
+    $('status').textContent='Fertig. Text und Bild pro Slide lassen sich noch ändern.';
+  }catch(e){$('status').textContent='Fehler: '+e.message}
+  $('go').disabled=false;
+};
+
+function addSlide(s,i){
+  const d=document.createElement('div');d.className='slide';
+  d.innerHTML=`<canvas width="1080" height="1920" id="c${i}"></canvas><textarea id="t${i}">${esc(s.text)}</textarea>
+  <div class="acts"><button class="btn alt" data-r="${i}">Neues Bild</button><button class="btn alt" data-d="${i}">PNG</button></div>`;
+  $('slideList').appendChild(d);
+  $('t'+i).oninput=e=>{cur.slides[i].text=e.target.value;draw(i)};
+  d.querySelector('[data-r]').onclick=()=>{cur.slides[i].seed=Math.floor(Math.random()*1e6);cur.slides[i].img=null;paint(i)};
+  d.querySelector('[data-d]').onclick=()=>dl(i);
+}
+function loadImg(src){return new Promise((res,rej)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>rej(new Error('Bild nicht geladen'));im.src=src})}
+async function paint(i){
+  const s=cur.slides[i];
+  if(i===1&&refImg){s.img=refImg}
+  else if(!s.img){
+    const st=store.get('tt_set',{}).style||'shot on iPhone, natural light';
+    const p=encodeURIComponent(s.image_prompt+', vertical 9:16, '+st);
+    const seed=s.seed||Math.floor(Math.random()*1e6);
+    for(let t=0;t<3&&!s.img;t++){
+      try{s.img=await loadImg(`https://image.pollinations.ai/prompt/${p}?width=1080&height=1920&nologo=true&model=flux&seed=${seed+t}`)}catch(e){await new Promise(r=>setTimeout(r,3000))}
+    }
+  }
+  draw(i);
+}
+function draw(i){
+  const c=$('c'+i),x=c.getContext('2d'),s=cur.slides[i];
+  x.fillStyle='#222';x.fillRect(0,0,1080,1920);
+  if(s.img){const w=s.img.naturalWidth||s.img.width,h=s.img.naturalHeight||s.img.height,k=Math.max(1080/w,1920/h);
+    x.drawImage(s.img,(1080-w*k)/2,(1920-h*k)/2,w*k,h*k)}
+  else{const g=x.createLinearGradient(0,0,1080,1920);g.addColorStop(0,'#343b4b');g.addColorStop(1,'#151922');x.fillStyle=g;x.fillRect(0,0,1080,1920);x.fillStyle='#fff';x.font='600 42px sans-serif';x.textAlign='center';x.fillText('Bild nicht verfügbar',540,900);x.font='28px sans-serif';x.fillText('Text bleibt exportierbar',540,960)}
+  // TikTok-Look: weiße Schrift mit schwarzer Kontur, in der oberen Mitte (Safe Zone)
+  x.textAlign='center';x.textBaseline='top';x.font='800 78px "Bricolage Grotesque",Arial,sans-serif';
+  x.lineJoin='round';x.lineWidth=14;x.strokeStyle='#000';x.fillStyle='#fff';
+  const lines=wrap(x,s.text||'',900);let y=420;
+  lines.forEach(l=>{x.strokeText(l,540,y);x.fillText(l,540,y);y+=96});
+}
+function wrap(x,t,max){const w=t.split(' '),o=[];let l='';w.forEach(a=>{const n=l?l+' '+a:a;if(x.measureText(n).width>max&&l){o.push(l);l=a}else l=n});if(l)o.push(l);return o}
+function dl(i){const c=$('c'+i);try{c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`slide-${i+1}.png`;a.click()})}catch(e){alert('Export blockiert, Bild neu erzeugen.')}}
+$('dlAll').onclick=async()=>{for(let i=0;i<cur.slides.length;i++){dl(i);await new Promise(r=>setTimeout(r,500))}};
+$('copyCap').onclick=()=>{navigator.clipboard.writeText($('cap').textContent).then(()=>$('copyCap').textContent='Kopiert')};
+</script>
+</body>
+</html>
