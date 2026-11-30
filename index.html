@@ -92,11 +92,13 @@ th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
 
 <section id="set" class="panel">
 <div class="card"><h2>Zugang (kostenlos)</h2>
-<label for="key">Gemini API-Key</label><input id="key" type="password" placeholder="aistudio.google.com/apikey">
+<label for="key">Gemini API-Key (optional)</label><input id="key" type="password" placeholder="Google AI Studio API-Key">
 <label for="model">Textmodell</label><input id="model" value="gemini-2.5-flash-lite">
+<label for="imageEndpoint">Cloudflare Bild-API</label><input id="imageEndpoint" value="https://tiktok-shop-image-api.kibruder.workers.dev/generate">
+<label for="imageKey">Bild-API-Schlüssel</label><input id="imageKey" type="password" placeholder="Wird nach Einrichtung hier eingetragen">
 <label for="style">Bildstil-Zusatz</label><input id="style" value="shot on iPhone, natural light, slightly imperfect, candid, no text, no logos">
 <button class="btn" id="saveS">Speichern</button>
-<div class="note">Ohne Gemini-Key funktioniert der Vorlagenmodus lokal und ohne API-Kosten. Mit Gemini-Key nutzt du Googles kostenloses Kontingent (mit Limits). Der Key wird nur in deinem Browser gespeichert. Die Bildgenerierung über den bisherigen Pollinations-Endpunkt kann zeitweise gedrosselt sein.</div></div>
+<div class="note">Text: Gemini 2.5 Flash-Lite hat ein kostenloses Kontingent. Ohne Key nutzt du lokale Textvorlagen. Bilder: Cloudflare Workers AI mit FLUX.1 Schnell hat ein tägliches kostenloses Kontingent von 10.000 Neurons im Workers-Free-Tarif. Das Limit ist hart; keine automatische kostenpflichtige Aufstockung.</div></div>
 </section>
 </div>
 
@@ -112,8 +114,8 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 
 // Einstellungen
 const S=store.get('tt_set',{});
-if(S.key)$('key').value=S.key;if(S.model)$('model').value=S.model;if(S.style)$('style').value=S.style;
-$('saveS').onclick=()=>{store.set('tt_set',{key:$('key').value.trim(),model:$('model').value.trim(),style:$('style').value.trim()});alert('Gespeichert.')};
+if(S.key)$('key').value=S.key;if(S.model)$('model').value=S.model;if(S.style)$('style').value=S.style;if(S.imageEndpoint)$('imageEndpoint').value=S.imageEndpoint;if(S.imageKey)$('imageKey').value=S.imageKey;
+$('saveS').onclick=()=>{store.set('tt_set',{key:$('key').value.trim(),model:$('model').value.trim(),style:$('style').value.trim(),imageEndpoint:$('imageEndpoint').value.trim(),imageKey:$('imageKey').value.trim()});alert('Gespeichert.')};
 
 $('ref').onchange=e=>{const f=e.target.files[0];if(!f){refImg=null;return}
   const i=new Image();i.onload=()=>refImg=i;i.src=URL.createObjectURL(f)};
@@ -217,12 +219,15 @@ async function paint(i){
   const s=cur.slides[i];
   if(i===1&&refImg){s.img=refImg}
   else if(!s.img){
-    const st=store.get('tt_set',{}).style||'shot on iPhone, natural light';
-    const p=encodeURIComponent(s.image_prompt+', vertical 9:16, '+st);
-    const seed=s.seed||Math.floor(Math.random()*1e6);
-    for(let t=0;t<3&&!s.img;t++){
-      try{s.img=await loadImg(`https://image.pollinations.ai/prompt/${p}?width=1080&height=1920&nologo=true&model=flux&seed=${seed+t}`)}catch(e){await new Promise(r=>setTimeout(r,3000))}
-    }
+    const cfg=store.get('tt_set',{});
+    if(!cfg.imageKey){draw(i);$('status').textContent='Bild-API-Schlüssel fehlt noch. Text und PNG-Vorlage sind verfügbar.';return}
+    const st=cfg.style||'shot on iPhone, natural light';
+    const prompt=(s.image_prompt+', '+st).slice(0,1400);
+    const endpoint=cfg.imageEndpoint||'https://tiktok-shop-image-api.kibruder.workers.dev/generate';
+    const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-Image-Key':cfg.imageKey},body:JSON.stringify({prompt})});
+    if(!response.ok){const msg=await response.text();throw new Error('Bild-API ('+response.status+'): '+msg.slice(0,180))}
+    const blob=await response.blob(),url=URL.createObjectURL(blob);
+    try{s.img=await loadImg(url)}finally{setTimeout(()=>URL.revokeObjectURL(url),60000)}
   }
   draw(i);
 }
