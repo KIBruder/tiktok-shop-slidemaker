@@ -351,6 +351,8 @@ async function paint(i){
   const st=cfg.style||'shot on iPhone, natural light, realistic commercial lifestyle photography';
   const scene=s.image_prompt||'A new everyday lifestyle scene featuring the referenced product';
   const variation=s.seed?'Variation '+s.seed+'. ':'Scene '+(i+1)+'. ';
+  // Initialize creator continuity reference before composing prompts that use it.
+  const identityImage=i>0&&cur.slides[0]?.img?await referenceDataUrl({img:cur.slides[0].img}):null;
   const apparel=/hoodie|jacke|mantel|shirt|t-?shirt|hose|kleid|schuh|sneaker|streetwear|pullover|sweatshirt|mode|bekleidung|leggings|socken/i.test(($('name').value||'')+' '+($('desc').value||''));
   const humanDirection=apparel
     ? 'Authentic creator-shot UGC fashion photo, the SAME adult creator/model across this carousel, naturally wearing the exact referenced garment. Keep face fully visible and unobstructed in the middle-upper frame; leave clean negative space across the top 18-24 percent for a short caption overlay. Show realistic head, shoulders, arms and body proportions; no mannequin, no floating garment, no fashion-campaign posing. '
@@ -360,8 +362,7 @@ async function paint(i){
   const preferred=Array.isArray(window.__productRefIndices)&&window.__productRefIndices.length?window.__productRefIndices:[idx];
   const ordered=[...(preferred.includes(idx)?[idx,...preferred.filter(n=>n!==idx)]:[...preferred,idx]),...refImages.map((_,n)=>n).filter(n=>n!==idx&&!preferred.includes(n))];
   const selectedRefs=[...new Set(ordered)].slice(0,3).map(n=>refImages[n]).filter(Boolean);
-  // Slide 1 becomes a visual continuity reference for later slides; original product photos remain included.
-  const identityImage=i>0&&cur.slides[0]?.img?await referenceDataUrl({img:cur.slides[0].img}):null;
+  // Slide 1 continuity reference was initialized above, before prompt construction.
   const productImages=await Promise.all(selectedRefs.slice(0,identityImage?2:3).map(referenceDataUrl));
   const images=identityImage?[identityImage,...productImages]:productImages;
   async function requestImage(p){
