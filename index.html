@@ -192,6 +192,7 @@ $('go').onclick=async()=>{
   $('go').disabled=true;$('status').textContent='Text wird geschrieben …';
   try{
     cur=await gemini(buildPrompt());
+    cur.slides.forEach((s,i)=>{if(s.refIndex===undefined)s.refIndex=(i===1&&refImages.length)?0:-1});
     $('fmt').textContent='Format: '+(cur.format||'Nicht angegeben');$('why').textContent=cur.why||'';
     if(cur.hook_variants?.length){$('why').textContent+=' | Hook-Alternativen: '+cur.hook_variants.join(' / ')}
     $('cap').textContent=cur.caption+'\n\n'+cur.hashtags.map(h=>'#'+h.replace('#','')).join(' ')+'\n#ki #werbung';
@@ -211,14 +212,15 @@ function addSlide(s,i){
   d.innerHTML='<canvas width="1080" height="1920" id="c'+i+'"></canvas><textarea id="t'+i+'">'+esc(s.text)+'</textarea><label for="r'+i+'">Bildquelle</label><select id="r'+i+'">'+opts+'</select><div class="acts"><button class="btn alt" data-r="'+i+'">Neues Bild</button><button class="btn alt" data-d="'+i+'">PNG</button></div>';
   $('slideList').appendChild(d);
   $('t'+i).oninput=e=>{cur.slides[i].text=e.target.value;draw(i)};
-  d.querySelector('[data-r]').onclick=()=>{cur.slides[i].seed=Math.floor(Math.random()*1e6);cur.slides[i].img=null;paint(i)};
+  $('r'+i).onchange=e=>{cur.slides[i].refIndex=Number(e.target.value);cur.slides[i].img=null;paint(i).catch(err=>$('status').textContent='Fehler: '+err.message)};
+  d.querySelector('[data-r]').onclick=()=>{cur.slides[i].seed=Math.floor(Math.random()*1e6);cur.slides[i].img=null;paint(i).catch(err=>$('status').textContent='Fehler: '+err.message)};
   d.querySelector('[data-d]').onclick=()=>dl(i);
 }
 function loadImg(src){return new Promise((res,rej)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>rej(new Error('Bild nicht geladen'));im.src=src})}
 async function paint(i){
   const s=cur.slides[i];
-  if(i===1&&refImg){s.img=refImg}
-  else if(!s.img){
+  if(Number.isInteger(s.refIndex)&&s.refIndex>=0&&refImages[s.refIndex]){s.img=refImages[s.refIndex].img;draw(i);return}
+  if(!s.img){
     const cfg=store.get('tt_set',{});
     if(!cfg.imageKey){draw(i);$('status').textContent='Bild-API-Schlüssel fehlt noch. Text und PNG-Vorlage sind verfügbar.';return}
     const st=cfg.style||'shot on iPhone, natural light';
