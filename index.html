@@ -281,19 +281,17 @@ CONTENT-WISSEN UND KÄUFERPERSPEKTIVE
 - Caption natürlich, suchbar und hilfreich; relevante Produktbegriffe einbauen. Hashtags gezielt statt generisch überladen.
 
 VISUELLE REGELN FÜR TIKTOK-SHOP
-- Bildformat vertikal 9:16. Hochwertige, glaubwürdige Smartphone-/UGC-Ästhetik, aber Produkt muss gut erkennbar und ausreichend groß sein.
-- Referenzbilder sind verbindliche Produktidentitäts-Quellen. Erhalte Form, Silhouette, Proportionen, Farbe, Muster, Logo, Nähte, Verschlüsse und markante Details. Niemals ein anderes Produkt oder erfundene Markenzeichen erzeugen.
-- Jede Slide bekommt eine eigenständige neue Komposition und Szene. Nicht dieselbe Szene nur anders zuschneiden.
-- Bild 1: starker Hero- oder Lifestyle-Scrollstopper mit sofort sichtbarem Produkt.
-- Produktdetail: echte, in den Referenzen sichtbare Merkmale zeigen; keine Fantasie-Features ergänzen.
-- Anwendung: plausible Situation, realistische Körper-/Produktgröße und glaubwürdige Nutzung. Bei Kleidung keine falschen Passformversprechen.
-- Reine Produktaufnahme ist sinnvoll, wenn sie die Käuferfrage besser beantwortet als eine KI-Lifestyle-Szene.
-- Keine KI-Texte, Schriftzüge, Wasserzeichen, Collagen, falschen Hände, zusätzlichen Produkte oder unpassenden Requisiten im Bild. Text wird separat als Overlay gesetzt.
-- Falls die Referenzen nicht ausreichen, um ein Detail sicher darzustellen, verwende eine neutrale, sichere Produktaufnahme statt Details zu erfinden.
+- Erzeuge Creator-Content, keine klassische Werbeanzeige und keine sterile Katalogserie: spontane iPhone-Fotos, natürliche Tageslichtfarben, leichte echte Kameraperspektive, glaubwürdige Umgebung, unperfekte aber hochwertige UGC-Anmutung. Keine Hochglanz-Kampagne und keine Stockfoto-Ästhetik.
+- Referenzbilder sind verbindliche Produktidentitäts-Quellen. Erhalte Form, Silhouette, Proportionen, Farbe, Muster, Materialanmutung und sichtbare Details. Erfinde keine Produktmerkmale.
+- Erstelle eine echte Foto-Karussell-Dramaturgie mit 3–5 unterschiedlichen Bildern: 1) stärkstes Creator-/Outfit-/Anwendungsbild als Scrollstopper, 2) klare Produktansicht, 3) relevante Detailaufnahme, 4) Alltag/Styling/Anwendung oder belegter Variantenvergleich, 5) optional sachlicher Abschluss. Jede Slide beantwortet eine andere Käuferfrage.
+- Bei Kleidung: mindestens ein echtes On-Body-Foto mit erwachsenem Model, ein Ganzkörper-/Outfitbild und ein Detailfoto. Gleiche Person und möglichst gleiches Styling über die Serie; Gesicht, Hände und Körper plausibel. Keine Schaufensterpuppe und kein schwebendes Kleidungsstück.
+- Bei anderen Produkten: zeige das Produkt in glaubwürdiger Creator-Handhabung oder realer Nutzung; ergänze nur bei Bedarf eine saubere Produktaufnahme.
+- Komposition: Gesicht und Produkt nicht von Text überdecken lassen. Plane eine ruhige freie Fläche im oberen Bildbereich für kurzen Text; Gesicht/Produkt darunter bzw. seitlich davon platzieren. Halte wichtige Motive von rechter Interaktionsleiste und unterem Caption-/Shop-Bereich fern.
+- Bildformat 9:16, ausreichend hell, scharf und realistisch. Keine Collagen, KI-Schrift, Wasserzeichen, Fake-Reviews, erfundenen Requisiten oder Features. Overlay-Text wird separat gesetzt.
 
 ANZAHL UND AUSGABE
 Anzahl Slides: ${n?n:'3-5 passend zum Produkt'}.
-Gib genau 3 Hook-Varianten zurück und verwende die stärkste auf Slide 1. Bildprompts auf Englisch, mit konkreter Kamera-/Szenenbeschreibung und klarer Referenztreue.
+Gib genau 3 Hook-Varianten zurück. Text auf den Bildern: Slide 1 maximal 5 Wörter als Hook; Folgeslides maximal 3-5 Wörter, möglichst nur ein kurzer hilfreicher Hinweis. Keine langen Sätze und keine unbelegten Behauptungen als Bildtext. Schreibe pro Slide einen konkreten englischen Bildprompt im Creator-UGC-Stil. Beschreibe freie Textfläche oben; Gesicht und Produkt dürfen nicht im Textbereich liegen. Bei einer Serie denselben erwachsenen Creator und konsistentes Outfit/Styling verwenden.
 Antworte NUR als JSON:
 {"format":"","why":"","hook":"","hook_variants":["","",""],"slides":[{"text":"","scene_type":"hero|in_use|detail|benefit|close","image_prompt":""}],"caption":"max. 150 Zeichen","hashtags":["5-7 passende Hashtags ohne #"]}
 `;
@@ -355,9 +353,9 @@ async function paint(i){
   const variation=s.seed?'Variation '+s.seed+'. ':'Scene '+(i+1)+'. ';
   const apparel=/hoodie|jacke|mantel|shirt|t-?shirt|hose|kleid|schuh|sneaker|streetwear|pullover|sweatshirt|mode|bekleidung|leggings|socken/i.test(($('name').value||'')+' '+($('desc').value||''));
   const humanDirection=apparel
-    ? 'Show the garment being worn by a real adult human model, not a mannequin, not a floating garment. Include a natural human head and face when framing allows, visible neck, shoulders, arms and realistic body proportions. Show how the garment fits on a person. '
-    : 'Show a real adult person naturally holding, handling or using the product where appropriate; include realistic hands and body context, not a floating object. ';
-  const prompt=(variation+scene+'. CREATE A NEW TIKTOK SHOP PRODUCT AD PHOTOGRAPH, not a text card and not a reference-photo edit. Use supplied reference images to identify the exact product type, shape, color, material and proportions. '+humanDirection+'The product must be the clear subject and occupy roughly 40-60% of frame. Change location, angle, composition and background from source images. Realistic scale, natural light, sharp product focus, credible candid smartphone lifestyle photography. Do not invent accessories, functions, labels, certifications or variants. Avoid adding readable text or fake logos. No captions, badges, watermark or collage. '+st+', vertical 9:16.').slice(0,2400);
+    ? 'Authentic creator-shot UGC fashion photo, the SAME adult creator/model across this carousel, naturally wearing the exact referenced garment. Keep face fully visible and unobstructed in the middle-upper frame; leave clean negative space across the top 18-24 percent for a short caption overlay. Show realistic head, shoulders, arms and body proportions; no mannequin, no floating garment, no fashion-campaign posing. '
+    : 'Authentic creator-shot UGC photo. Show a real adult creator naturally holding, handling or using the product where appropriate; candid hands/body context, believable lived-in setting. Leave clean negative space in the top 18-24 percent for a short caption overlay; keep face and product below or beside that area. ';
+  const prompt=(variation+scene+'. CREATE A NEW ORIGINAL PHOTO, not a text card, catalog cutout or reference-photo edit. Use supplied references only to preserve the actual product identity, color, shape, pattern and visible construction. '+humanDirection+'Shoot as if a real TikTok creator took it on an iPhone during an ordinary day: handheld framing, natural daylight, candid body language, believable home/street/bedroom setting, subtle imperfections, no studio look. Product clearly visible and realistically sized. For slide 1 use a strong but natural outfit/lifestyle moment; for detail slides show a close detail without losing product context; for use slides show believable real use. Distinct scene and camera angle on each slide, consistent creator identity and outfit. No text, captions, badges, watermark, collage, fake logos, invented features or props. '+st+', vertical 9:16.').slice(0,2600);
   const endpoint=cfg.imageEndpoint||'https://tiktok-shop-image-api.kibruder.workers.dev/generate';
   const preferred=Array.isArray(window.__productRefIndices)&&window.__productRefIndices.length?window.__productRefIndices:[idx];
   const ordered=[...(preferred.includes(idx)?[idx,...preferred.filter(n=>n!==idx)]:[...preferred,idx]),...refImages.map((_,n)=>n).filter(n=>n!==idx&&!preferred.includes(n))];
@@ -370,7 +368,7 @@ async function paint(i){
   if(!response.ok){
     let msg=await response.text();try{msg=JSON.parse(msg).error||msg}catch{}
     if(/3030|flagged|moderation|safety/i.test(msg)){
-      const safePrompt=('Create a compliant, original vertical 9:16 TikTok Shop lifestyle product photograph. Use the reference images only to match the real product type, color, material and shape. '+humanDirection+(s.scene_type==='detail'?'Show a close but contextual detail while keeping the item worn or held by the adult model.':s.scene_type==='in_use'?'Show the adult naturally wearing or using the product in a believable everyday scene.':'Show the adult model wearing the complete item in a natural, realistic pose; product must be clearly visible. ')+' Realistic human anatomy, natural hands, authentic proportions, daylight, clean composition. No ghost mannequin, no floating product, no fake text, no added logo, no watermark, no claims or invented accessories.').slice(0,1400);
+      const safePrompt=('Create a compliant original vertical 9:16 candid creator UGC photo, not an advertisement layout. Match the referenced product identity, shape, color and material. '+humanDirection+(s.scene_type==='detail'?'A natural close-up of a real visible product detail, still worn or held by the creator.':s.scene_type==='in_use'?'The same adult creator naturally wearing or using the product in a believable everyday scene.':'The same adult creator wearing the product in a relaxed candid pose, product and face clearly visible. ')+'Natural iPhone snapshot, daylight, subtle imperfections, authentic environment, realistic anatomy. Leave top 18-24 percent clear for text. No mannequin, no floating object, no text, no watermark, no invented features.').slice(0,1600);
       response=await requestImage(safePrompt);
       if(!response.ok){let retryMsg=await response.text();try{retryMsg=JSON.parse(retryMsg).error||retryMsg}catch{}throw new Error('Bild-API ('+response.status+') auch nach sicherem Neuversuch: '+retryMsg.slice(0,180))}
     }else throw new Error('Bild-API ('+response.status+'): '+msg.slice(0,220));
@@ -385,11 +383,24 @@ function draw(i){
   if(s.img){const w=s.img.naturalWidth||s.img.width,h=s.img.naturalHeight||s.img.height,k=Math.max(1080/w,1920/h);
     x.drawImage(s.img,(1080-w*k)/2,(1920-h*k)/2,w*k,h*k)}
   else{const g=x.createLinearGradient(0,0,1080,1920);g.addColorStop(0,'#343b4b');g.addColorStop(1,'#151922');x.fillStyle=g;x.fillRect(0,0,1080,1920);x.fillStyle='#fff';x.font='600 42px sans-serif';x.textAlign='center';x.fillText('Bild nicht verfügbar',540,900);x.font='28px sans-serif';x.fillText('Text bleibt exportierbar',540,960)}
-  // TikTok-Look: weiße Schrift mit schwarzer Kontur, in der oberen Mitte (Safe Zone)
-  x.textAlign='center';x.textBaseline='top';x.font='800 78px "Bricolage Grotesque",Arial,sans-serif';
-  x.lineJoin='round';x.lineWidth=14;x.strokeStyle='#000';x.fillStyle='#fff';
-  const lines=wrap(x,s.text||'',900);let y=420;
-  lines.forEach(l=>{x.strokeText(l,540,y);x.fillText(l,540,y);y+=96});
+  // Creator-style overlay: kurze Zeilen im oberen Safe-Bereich, nicht über dem Gesicht.
+  const label=String(s.text||'').trim();
+  if(label){
+    const maxWidth=760;
+    let fontSize=i===0?52:40;
+    x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
+    x.font='700 '+fontSize+'px Arial,sans-serif';
+    let lines=wrap(x,label,maxWidth-56);
+    while(lines.length>2&&fontSize>30){fontSize-=2;x.font='700 '+fontSize+'px Arial,sans-serif';lines=wrap(x,label,maxWidth-56)}
+    lines=lines.slice(0,2);
+    const lineH=fontSize*1.18,padX=26,padY=16;
+    const widest=Math.max(...lines.map(line=>x.measureText(line).width));
+    const boxW=Math.min(maxWidth,widest+padX*2),boxH=lines.length*lineH+padY*2;
+    const boxX=(1080-boxW)/2,boxY=265,r=18;
+    x.fillStyle='rgba(12,14,18,0.68)';
+    x.beginPath();x.moveTo(boxX+r,boxY);x.lineTo(boxX+boxW-r,boxY);x.quadraticCurveTo(boxX+boxW,boxY,boxX+boxW,boxY+r);x.lineTo(boxX+boxW,boxY+boxH-r);x.quadraticCurveTo(boxX+boxW,boxY+boxH,boxX+boxW-r,boxY+boxH);x.lineTo(boxX+r,boxY+boxH);x.quadraticCurveTo(boxX,boxY+boxH,boxX,boxY+boxH-r);x.lineTo(boxX,boxY+r);x.quadraticCurveTo(boxX,boxY,boxX+r,boxY);x.closePath();x.fill();
+    x.fillStyle='#fff';lines.forEach((line,n)=>x.fillText(line,540,boxY+padY+lineH*(n+.5)));
+  }
 }
 function wrap(x,t,max){const w=t.split(' '),o=[];let l='';w.forEach(a=>{const n=l?l+' '+a:a;if(x.measureText(n).width>max&&l){o.push(l);l=a}else l=n});if(l)o.push(l);return o}
 function dl(i){const c=$('c'+i);try{c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`slide-${i+1}.png`;a.click()})}catch(e){alert('Export blockiert, Bild neu erzeugen.')}}
