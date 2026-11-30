@@ -383,23 +383,19 @@ function draw(i){
   if(s.img){const w=s.img.naturalWidth||s.img.width,h=s.img.naturalHeight||s.img.height,k=Math.max(1080/w,1920/h);
     x.drawImage(s.img,(1080-w*k)/2,(1920-h*k)/2,w*k,h*k)}
   else{const g=x.createLinearGradient(0,0,1080,1920);g.addColorStop(0,'#343b4b');g.addColorStop(1,'#151922');x.fillStyle=g;x.fillRect(0,0,1080,1920);x.fillStyle='#fff';x.font='600 42px sans-serif';x.textAlign='center';x.fillText('Bild nicht verfügbar',540,900);x.font='28px sans-serif';x.fillText('Text bleibt exportierbar',540,960)}
-  // Creator-style overlay: kurze Zeilen im oberen Safe-Bereich, nicht über dem Gesicht.
+  // TikTok-native overlay: kurze weiße Hook mit Schatten, im oberen Safe-Bereich.
   const label=String(s.text||'').trim();
   if(label){
-    const maxWidth=760;
-    let fontSize=i===0?52:40;
+    const maxWidth=650,centerX=470;
+    let fontSize=i===0?48:38;
     x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
     x.font='700 '+fontSize+'px Arial,sans-serif';
-    let lines=wrap(x,label,maxWidth-56);
-    while(lines.length>2&&fontSize>30){fontSize-=2;x.font='700 '+fontSize+'px Arial,sans-serif';lines=wrap(x,label,maxWidth-56)}
+    let lines=wrap(x,label,maxWidth);
+    while(lines.length>2&&fontSize>28){fontSize-=2;x.font='700 '+fontSize+'px Arial,sans-serif';lines=wrap(x,label,maxWidth)}
     lines=lines.slice(0,2);
-    const lineH=fontSize*1.18,padX=26,padY=16;
-    const widest=Math.max(...lines.map(line=>x.measureText(line).width));
-    const boxW=Math.min(maxWidth,widest+padX*2),boxH=lines.length*lineH+padY*2;
-    const boxX=(1080-boxW)/2,boxY=265,r=18;
-    x.fillStyle='rgba(12,14,18,0.68)';
-    x.beginPath();x.moveTo(boxX+r,boxY);x.lineTo(boxX+boxW-r,boxY);x.quadraticCurveTo(boxX+boxW,boxY,boxX+boxW,boxY+r);x.lineTo(boxX+boxW,boxY+boxH-r);x.quadraticCurveTo(boxX+boxW,boxY+boxH,boxX+boxW-r,boxY+boxH);x.lineTo(boxX+r,boxY+boxH);x.quadraticCurveTo(boxX,boxY+boxH,boxX,boxY+boxH-r);x.lineTo(boxX,boxY+r);x.quadraticCurveTo(boxX,boxY,boxX+r,boxY);x.closePath();x.fill();
-    x.fillStyle='#fff';lines.forEach((line,n)=>x.fillText(line,540,boxY+padY+lineH*(n+.5)));
+    const lineH=fontSize*1.16;
+    x.lineWidth=7;x.strokeStyle='rgba(0,0,0,0.88)';x.fillStyle='#fff';
+    lines.forEach((line,n)=>{const y=285+lineH*(n+.5);x.strokeText(line,centerX,y);x.fillText(line,centerX,y)});
   }
 }
 function wrap(x,t,max){const w=t.split(' '),o=[];let l='';w.forEach(a=>{const n=l?l+' '+a:a;if(x.measureText(n).width>max&&l){o.push(l);l=a}else l=n});if(l)o.push(l);return o}
