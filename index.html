@@ -83,10 +83,10 @@ th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
 <div class="row"><div><label for="tf">Format</label><input id="tf"></div><div><label for="th">Hook</label><input id="th"></div></div>
 <div class="row"><div><label for="tp">Produkt</label><input id="tp"></div><div><label for="tv">Views</label><input id="tv" inputmode="numeric"></div></div>
 <div class="row"><div><label for="tc">Klicks</label><input id="tc" inputmode="numeric"></div><div><label for="ts">Verkäufe</label><input id="ts" inputmode="numeric"></div></div>
-<label for="tg">GMV (€)</label><input id="tg" inputmode="decimal">
+<div class="row"><div><label for="tg">GMV / Warenkorbwert (€)</label><input id="tg" inputmode="decimal"></div><div><label for="tcomm">Erhaltene Provision (€)</label><input id="tcomm" inputmode="decimal" placeholder="laut Creator Center"></div></div>
 <button class="btn" id="saveP">Post speichern</button></div>
 <div class="card"><h2>Auswertung nach Format</h2><div class="scroll"><table id="stat"></table></div>
-<div class="note">Formate werden erst ab 5 erfassten Posts stärker gewichtet. Vorher bleibt die Auswahl explorativ, damit kleine Stichproben nicht überinterpretiert werden.</div></div>
+<div class="note">Provision ist wichtiger als GMV: Trage den tatsächlich ausgewiesenen Carousel-Provisionsbetrag aus dem Creator Center ein. Carousel-Provisionen können von Video-Provisionen abweichen. Formate erst ab 5 Posts bewerten.</div></div>
 <div class="card"><h2>Alle Posts</h2><div class="scroll"><table id="posts"></table></div>
 <button class="btn alt" id="clr" style="margin-top:10px">Alles löschen</button></div>
 </section>
@@ -148,20 +148,20 @@ $('ref').onchange=async e=>{
 // Tracker-Daten
 const posts=()=>store.get('tt_posts',[]);
 function stats(){
-  const m={};posts().forEach(p=>{const k=(p.format||'?').trim();m[k]=m[k]||{n:0,v:0,c:0,s:0,g:0};m[k].n++;m[k].v+=+p.views||0;m[k].c+=+p.clicks||0;m[k].s+=+p.sales||0;m[k].g+=+p.gmv||0});
+  const m={};posts().forEach(p=>{const k=(p.format||'?').trim();m[k]=m[k]||{n:0,v:0,c:0,s:0,g:0,comm:0};m[k].n++;m[k].v+=+p.views||0;m[k].c+=+p.clicks||0;m[k].s+=+p.sales||0;m[k].g+=+p.gmv||0;m[k].comm+=+p.commission||0});
   return Object.entries(m).map(([k,x])=>({k,...x,rpm:x.v?x.g/x.v*1000:0,ctr:x.v?x.c/x.v*100:0,cvr:x.c?x.s/x.c*100:0})).sort((a,b)=>b.rpm-a.rpm);
 }
 function renderTrk(){
   const st=stats();
-  $('stat').innerHTML='<tr><th>Format</th><th>Posts</th><th>Views</th><th>CTR</th><th>Klick→Kauf</th><th>Verk.</th><th>GMV</th><th>€/1000 Views</th></tr>'+
-   st.map((x,i)=>`<tr><td>${esc(x.k)}</td><td>${x.n}</td><td>${x.v}</td><td>${x.ctr.toFixed(2)}%</td><td>${x.cvr.toFixed(2)}%</td><td>${x.s}</td><td>${x.g.toFixed(2)}</td><td class="${i===0&&x.g>0?'good':''}">${x.rpm.toFixed(2)}</td></tr>`).join('');
+  $('stat').innerHTML='<tr><th>Format</th><th>Posts</th><th>Views</th><th>CTR</th><th>Klick→Kauf</th><th>Verk.</th><th>GMV</th><th>Provision</th><th>Prov./1000 Views</th></tr>'+
+   st.map((x,i)=>`<tr><td>${esc(x.k)}</td><td>${x.n}</td><td>${x.v}</td><td>${x.ctr.toFixed(2)}%</td><td>${x.cvr.toFixed(2)}%</td><td>${x.s}</td><td>${x.g.toFixed(2)}</td><td>${x.comm.toFixed(2)}</td><td class="${i===0&&x.comm>0?'good':''}">${(x.v?x.comm/x.v*1000:0).toFixed(2)}</td></tr>`).join('');
   $('posts').innerHTML='<tr><th>Datum</th><th>Format</th><th>Produkt</th><th>Views</th><th>Klicks</th><th>Verk.</th><th>GMV</th></tr>'+
-   posts().slice().reverse().map(p=>`<tr><td>${p.date}</td><td>${esc(p.format)}</td><td>${esc(p.product)}</td><td>${p.views||0}</td><td>${p.clicks||0}</td><td>${p.sales||0}</td><td>${p.gmv||0}</td></tr>`).join('');
+   posts().slice().reverse().map(p=>`<tr><td>${p.date}</td><td>${esc(p.format)}</td><td>${esc(p.product)}</td><td>${p.views||0}</td><td>${p.clicks||0}</td><td>${p.sales||0}</td><td>${p.gmv||0}</td><td>${p.commission||0}</td></tr>`).join('');
 }
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 $('saveP').onclick=()=>{
-  const a=posts();a.push({date:new Date().toLocaleDateString('de-DE'),format:$('tf').value,hook:$('th').value,product:$('tp').value,views:$('tv').value,clicks:$('tc').value,sales:$('ts').value,gmv:($('tg').value||'').replace(',','.')});
-  store.set('tt_posts',a);['tf','th','tp','tv','tc','ts','tg'].forEach(i=>$(i).value='');renderTrk();
+  const a=posts();a.push({date:new Date().toLocaleDateString('de-DE'),format:$('tf').value,hook:$('th').value,product:$('tp').value,views:$('tv').value,clicks:$('tc').value,sales:$('ts').value,gmv:($('tg').value||'').replace(',','.'),commission:($('tcomm').value||'').replace(',','.')});
+  store.set('tt_posts',a);['tf','th','tp','tv','tc','ts','tg','tcomm'].forEach(i=>$(i).value='');renderTrk();
 };
 $('clr').onclick=()=>{if(confirm('Wirklich alle Posts löschen?')){store.set('tt_posts',[]);renderTrk()}};
 $('toTrk').onclick=()=>{if(!cur)return;$('tf').value=cur.format;$('th').value=cur.hook;$('tp').value=$('name').value;
