@@ -148,13 +148,13 @@ $('ref').onchange=async e=>{
 // Tracker-Daten
 const posts=()=>store.get('tt_posts',[]);
 function stats(){
-  const m={};posts().forEach(p=>{const k=(p.format||'?').trim();m[k]=m[k]||{n:0,v:0,s:0,g:0};m[k].n++;m[k].v+=+p.views||0;m[k].s+=+p.sales||0;m[k].g+=+p.gmv||0});
-  return Object.entries(m).map(([k,x])=>({k,...x,rpm:x.v?x.g/x.v*1000:0})).sort((a,b)=>b.rpm-a.rpm);
+  const m={};posts().forEach(p=>{const k=(p.format||'?').trim();m[k]=m[k]||{n:0,v:0,c:0,s:0,g:0};m[k].n++;m[k].v+=+p.views||0;m[k].c+=+p.clicks||0;m[k].s+=+p.sales||0;m[k].g+=+p.gmv||0});
+  return Object.entries(m).map(([k,x])=>({k,...x,rpm:x.v?x.g/x.v*1000:0,ctr:x.v?x.c/x.v*100:0,cvr:x.c?x.s/x.c*100:0})).sort((a,b)=>b.rpm-a.rpm);
 }
 function renderTrk(){
   const st=stats();
-  $('stat').innerHTML='<tr><th>Format</th><th>Posts</th><th>Views</th><th>Verk.</th><th>GMV</th><th>€/1000 Views</th></tr>'+
-   st.map((x,i)=>`<tr><td>${esc(x.k)}</td><td>${x.n}</td><td>${x.v}</td><td>${x.s}</td><td>${x.g.toFixed(2)}</td><td class="${i===0&&x.g>0?'good':''}">${x.rpm.toFixed(2)}</td></tr>`).join('');
+  $('stat').innerHTML='<tr><th>Format</th><th>Posts</th><th>Views</th><th>CTR</th><th>Klick→Kauf</th><th>Verk.</th><th>GMV</th><th>€/1000 Views</th></tr>'+
+   st.map((x,i)=>`<tr><td>${esc(x.k)}</td><td>${x.n}</td><td>${x.v}</td><td>${x.ctr.toFixed(2)}%</td><td>${x.cvr.toFixed(2)}%</td><td>${x.s}</td><td>${x.g.toFixed(2)}</td><td class="${i===0&&x.g>0?'good':''}">${x.rpm.toFixed(2)}</td></tr>`).join('');
   $('posts').innerHTML='<tr><th>Datum</th><th>Format</th><th>Produkt</th><th>Views</th><th>Klicks</th><th>Verk.</th><th>GMV</th></tr>'+
    posts().slice().reverse().map(p=>`<tr><td>${p.date}</td><td>${esc(p.format)}</td><td>${esc(p.product)}</td><td>${p.views||0}</td><td>${p.clicks||0}</td><td>${p.sales||0}</td><td>${p.gmv||0}</td></tr>`).join('');
 }
