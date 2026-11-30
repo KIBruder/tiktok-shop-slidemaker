@@ -210,7 +210,7 @@ async function extractProductFromScreenshots(){
   const cfg=store.get('tt_set',{});
   if(!cfg.key)throw new Error('Für die automatische Screenshot-Erkennung bitte einmalig den Gemini API-Key unter Einstellungen hinterlegen.');
   if(!refImages.length)throw new Error('Bitte zuerst mindestens einen Screenshot oder ein Produktbild hochladen.');
-  const parts=[{text:`Analysiere diese TikTok-Shop-Produkt-Screenshots. Lies nur Informationen aus, die auf den Bildern tatsächlich sichtbar sind. Erkenne Produktname, Preis und Währung, Kategorie, sichtbare Eigenschaften, Material/Größe nur wenn explizit angezeigt, Varianten, Lieferumfang, Hinweise und offene Käuferfragen. Trenne klar zwischen belegten Angaben und Vermutungen. Erfinde keine Details. Wenn mehrere Screenshots dasselbe Produkt zeigen, fasse sie zusammen. Antworte ausschließlich als JSON mit diesem Schema: {"product_name":"","price_eur":null,"category":"","verified_description":"","visible_attributes":[],"variants":[],"included_items":[],"buyer_questions":[],"uncertain_or_missing":[],"search_terms":[]}. Preis als Zahl oder null. Alle Textfelder auf Deutsch.` }];
+  const parts=[{text:`Analysiere alle hochgeladenen TikTok-Shop-Screenshots und Produktfotos. Lies nur sichtbare, belegte Informationen aus. Erkenne Produktname, Preis, Kategorie, Eigenschaften, Material/Größe nur wenn sichtbar, Varianten, Lieferumfang, offene Käuferfragen. Klassifiziere ZUSÄTZLICH jedes Bild anhand seiner Reihenfolge (erstes Bild = Index 0): Ist es ein echtes Produktfoto, ein Detailfoto, ein Lifestylefoto mit Produkt, ein Screenshot/Shop-UI oder ein irrelevantes Bild? Wähle product_reference_indices mit maximal 3 Indizes, die die beste visuelle Produktreferenz liefern; niemals Screenshots, Shop-UI oder Texttafeln auswählen. Priorisiere klare Produktfotos und Details, keine Personenfotos. Trenne belegte Angaben und Vermutungen, erfinde nichts. Antworte ausschließlich JSON: {"product_name":"","price_eur":null,"category":"","verified_description":"","visible_attributes":[],"variants":[],"included_items":[],"buyer_questions":[],"uncertain_or_missing":[],"search_terms":[],"product_reference_indices":[0],"image_classification":[{"index":0,"type":"product|detail|lifestyle|screenshot|irrelevant","reason":""}]}. Preis Zahl oder null; Deutsch.` }];
   for(const ref of refImages)parts.push(await imageAsGeminiPart(ref));
   const model=cfg.model||'gemini-3.5-flash-lite';
   const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
@@ -233,6 +233,9 @@ async function extractProductFromScreenshots(){
     data.uncertain_or_missing?.length?'Nicht eindeutig erkennbar – nicht behaupten: '+data.uncertain_or_missing.join('; '):''
   ].filter(Boolean);
   $('desc').value=facts.join('\n');
+  const valid=(data.product_reference_indices||[]).filter(n=>Number.isInteger(n)&&n>=0&&n<refImages.length).slice(0,3);
+  data.product_reference_indices=valid.length?valid:[0];
+  window.__productRefIndices=data.product_reference_indices;
   window.__lastProductScan=data;
   return data;
 }
@@ -311,8 +314,12 @@ $('go').onclick=async()=>{
     $('status').textContent=(cur.localMode?'Vorlagenmodus ohne Text-KI. ':'')+'Die Bildgenerierung läuft. Bitte Seite geöffnet lassen.';
     const outcomes=await Promise.allSettled(cur.slides.map(async(s,i)=>{try{return await paint(i)}finally{progressDone++;progressUpdate('Erstelle TikTok-Shop-Bilder …')}}));
     const failed=outcomes.map((v,i)=>v.status==='rejected'?('Slide '+(i+1)+': '+v.reason.message):null).filter(Boolean);
-    if(!failed.length)progressFinish();
-    $('status').textContent=failed.length?'Teilweise fertig. '+failed.join(' | '):((cur.localMode?'Fertig im lokalen Vorlagenmodus. Für KI-Texte optional Gemini-Key hinterlegen. ':'Fertig. ')+'Alle Slides wurden generiert. Text und Bild lassen sich noch ändern.');
+    const succeeded=outcomes.length-failed.length;
+    $('progressLabel').textContent=failed.length?'Generierung mit Fehlern beendet':'Bildgenerierung abgeschlossen';
+    $('progressHint').textContent=succeeded+' von '+outcomes.length+' Bildern erfolgreich'+(failed.length?' · '+failed.length+' fehlgeschlagen':'')+'.';
+    $('progressFill').style.width='100%';$('progressCount').textContent='100%';
+    $('progressTrack').setAttribute('aria-valuenow','100');
+    $('status').textContent=failed.length?'Teilweise fertig: '+succeeded+'/'+outcomes.length+' Bilder erfolgreich. Fehlgeschlagene Slides erneut über „Neues Bild“ versuchen. '+failed.join(' | '):((cur.localMode?'Fertig im lokalen Vorlagenmodus. Für KI-Texte optional Gemini-Key hinterlegen. ':'Fertig. ')+'Alle Slides wurden erfolgreich generiert. Text und Bild lassen sich noch ändern.');
   }catch(e){$('status').textContent='Fehler: '+e.message}
   $('go').disabled=false;
 };
@@ -342,10 +349,22 @@ async function paint(i){
   const variation=s.seed?'Variation '+s.seed+'. ':'Scene '+(i+1)+'. ';
   const prompt=(variation+scene+'. CREATE A NEW TIKTOK SHOP PRODUCT AD PHOTOGRAPH, not a text card and not a reference-photo edit. Use all supplied reference images as product-identity references. Preserve exact product silhouette, proportions, color, visible branding and distinctive details. Product occupies roughly 40-60% of frame and is easy to inspect. Change location, angle, composition and background from source images. Realistic scale, natural light, sharp product focus, credible commercial lifestyle photography. Do not invent accessories, functions, labels, certifications or variants. No text, captions, badges, watermark or collage. '+st+', vertical 9:16.').slice(0,2400);
   const endpoint=cfg.imageEndpoint||'https://tiktok-shop-image-api.kibruder.workers.dev/generate';
-  const selectedRefs=[ref,...refImages.filter((_,i)=>i!==idx)].slice(0,4);
+  const preferred=Array.isArray(window.__productRefIndices)&&window.__productRefIndices.length?window.__productRefIndices:[idx];
+  const ordered=[idx,...preferred.filter(n=>n!==idx),...refImages.map((_,n)=>n).filter(n=>n!==idx&&!preferred.includes(n))];
+  const selectedRefs=[...new Set(ordered)].slice(0,3).map(n=>refImages[n]).filter(Boolean);
   const images=await Promise.all(selectedRefs.map(referenceDataUrl));
-  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,images})});
-  if(!response.ok){let msg=await response.text();try{msg=JSON.parse(msg).error||msg}catch{}throw new Error('Bild-API ('+response.status+'): '+msg.slice(0,220))}
+  async function requestImage(p){
+    return fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p,images})});
+  }
+  let response=await requestImage(prompt);
+  if(!response.ok){
+    let msg=await response.text();try{msg=JSON.parse(msg).error||msg}catch{}
+    if(/3030|flagged|moderation|safety/i.test(msg)){
+      const safePrompt=('Create a compliant, original vertical 9:16 commercial product photograph. Show only the referenced item, no person, no face, no readable logo, no brand lettering, no slogan, no text, no watermark. Preserve its general product type, color, material appearance and shape. Neutral everyday setting, realistic proportions, natural light, clean composition, product clearly visible. '+(s.scene_type==='detail'?'Close-up of fabric texture and construction.':s.scene_type==='in_use'?'Show the item arranged naturally in a simple everyday environment, without a person.':'Show the complete item clearly, centered and unobstructed. ')+' Do not add features, accessories or claims.').slice(0,1200);
+      response=await requestImage(safePrompt);
+      if(!response.ok){let retryMsg=await response.text();try{retryMsg=JSON.parse(retryMsg).error||retryMsg}catch{}throw new Error('Bild-API ('+response.status+') auch nach sicherem Neuversuch: '+retryMsg.slice(0,180))}
+    }else throw new Error('Bild-API ('+response.status+'): '+msg.slice(0,220));
+  }
   const blob=await response.blob(),url=URL.createObjectURL(blob);
   try{s.img=await loadImg(url)}finally{setTimeout(()=>URL.revokeObjectURL(url),60000)}
   draw(i);
