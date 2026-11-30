@@ -199,21 +199,52 @@ async function gemini(prompt){
   return data;
 }
 function buildPrompt(){
-  const top=stats().filter(x=>x.n>=5&&x.g>0).slice(0,3).map(x=>x.k).join(', ');
+  const all=posts();
+  const qualified=stats().filter(x=>x.n>=5&&x.v>=500);
+  const winners=qualified.slice().sort((a,b)=>b.rpm-a.rpm).slice(0,3);
+  const weak=qualified.slice().sort((a,b)=>a.rpm-b.rpm).slice(0,2);
+  const performance=winners.length
+    ? 'EIGENE LERNERGEBNISSE (nur Formate mit mindestens 5 Posts und 500 Views): '+winners.map(x=>x.k+': '+x.n+' Posts, CTR '+x.ctr.toFixed(2)+'%, Klick-zu-Kauf '+x.cvr.toFixed(2)+'%, Provision/1000 Views '+x.rpm.toFixed(2)+' EUR').join(' | ')+'. Schwächere Vergleichsformate: '+weak.map(x=>x.k+' ('+x.rpm.toFixed(2)+' EUR Provision/1000 Views)').join(', ')+'. Nutze diese Daten als vorsichtige Hinweise, nicht als Garantie; teste weiterhin neue Ansätze.'
+    : 'EIGENE LERNERGEBNISSE: Noch keine ausreichend große Stichprobe. Nicht raten, welche Strategie gewinnt. Variiere Storytelling, Lifestyle, Produktdemo und Direktverkauf systematisch und sammle Daten.';
   const n=+$('slides').value;
-  return `Du bist Creative Strategist für TikTok-Shop-Foto-Karussells in Deutschland. Erstelle eine ehrliche, kaufentscheidungsorientierte Produktgeschichte: Aufmerksamkeit UND qualifizierte Kaufklicks, nicht leere Views.
+  return `Du bist ein erfahrener Creative Director und Conversion-Stratege für TikTok-Shop-Foto-Karussells in Deutschland. Erstelle eine glaubwürdige, visuell starke Kaufgeschichte. Optimiere nicht auf leere Views, sondern auf qualifizierte Produktklicks, Kaufvertrauen und Provision.
+
+PRODUKTDATEN
 Produkt: ${$('name').value}
-Preis: ${$('price').value||'unbekannt'} €
-Infos: ${$('desc').value||'Keine verifizierten Produktdetails. Erfinde keine Funktionen, Materialien, Maße, Leistungsdaten oder Einsatzmöglichkeiten.'}
-FYP-Kontext: ${$('fyp').value||'keine Angabe'}
-${top?'Eigene Formate mit mindestens 5 Posts und GMV: '+top+'. Nur leicht bevorzugen; weiter testen.':''}
-Wähle ein passendes Format: Produkt-Spotlight, Problem-Lösung, POV, Alltagssituation, Geschenkidee, Vergleich oder Varianten.
+Preis: ${$('price').value||'unbekannt'} EUR
+Verifizierte Beschreibung: ${$('desc').value||'Keine verifizierten Produktdetails. Erfinde keine Funktionen, Materialien, Maße, Leistungsdaten oder Einsatzmöglichkeiten.'}
+FYP-/Trendbeobachtung des Nutzers: ${$('fyp').value||'Keine Angabe'}
+${performance}
+
+CONTENT-WISSEN UND KÄUFERPERSPEKTIVE
+- Wähle die Erzählform passend zur Kategorie und Kaufmotivation: Storytelling/POV für Neugier und Identifikation; Lifestyle/Outfit-Inspiration für Mode und Einrichtung; Problem-Lösung für praktische Alltagsprodukte; Produktdemo/Detail-Story für erklärungsbedürftige Produkte; Direktverkauf für klar suchgetriebene Produkte und starke Angebote; Vergleich nur bei belegbaren Unterschieden.
+- Verkaufe nicht in jeder Slide aggressiv. Erst Aufmerksamkeit, dann Produktverständnis und Belege, dann Kaufentscheidung.
+- Käufer wollen vor dem Klick wissen: Wie sieht das Produkt wirklich aus? Wie groß ist es? Wie wird es verwendet? Welche Details/Materialien sind sichtbar? Was ist im Lieferumfang? Welche Varianten oder Größen gibt es? Passt es zu ihrem konkreten Bedarf?
+- Beantworte nur Fragen, die durch Produktdaten oder Referenzbilder belegbar sind. Bei fehlenden Informationen nicht spekulieren, sondern auf Shop-Details/Varianten verweisen.
+- Nutze eine klare visuelle Dramaturgie: Hero/Scrollstopper, echte Produktansicht, relevante Detailansicht, Anwendung oder Styling, Abschluss mit sachlichem CTA. Passe die Anzahl an Slides an und vermeide redundante Bilder.
+- Eine Slide kommuniziert genau einen Gedanken. Kurze, konkrete Texte; kein überladener Werbeprospekt.
+- Hook soll Neugier oder einen konkreten Bedarf ansprechen, ohne Clickbait-Versprechen. Erstelle drei deutlich unterschiedliche Hook-Varianten.
+- Social-Proof nur, wenn echte Bewertungen/Zahlen vom Nutzer geliefert werden. Keine erfundenen Erfahrungsberichte, Sterne, Bestseller-Claims oder Verkaufszahlen.
+- Keine falschen Rabatte, künstliche Knappheit, unbestätigten Material-/Größenangaben, Gesundheits-/Heilversprechen oder erfundene Produktvorteile.
+- Caption natürlich, suchbar und hilfreich; relevante Produktbegriffe einbauen. Hashtags gezielt statt generisch überladen.
+
+VISUELLE REGELN FÜR TIKTOK-SHOP
+- Bildformat vertikal 9:16. Hochwertige, glaubwürdige Smartphone-/UGC-Ästhetik, aber Produkt muss gut erkennbar und ausreichend groß sein.
+- Referenzbilder sind verbindliche Produktidentitäts-Quellen. Erhalte Form, Silhouette, Proportionen, Farbe, Muster, Logo, Nähte, Verschlüsse und markante Details. Niemals ein anderes Produkt oder erfundene Markenzeichen erzeugen.
+- Jede Slide bekommt eine eigenständige neue Komposition und Szene. Nicht dieselbe Szene nur anders zuschneiden.
+- Bild 1: starker Hero- oder Lifestyle-Scrollstopper mit sofort sichtbarem Produkt.
+- Produktdetail: echte, in den Referenzen sichtbare Merkmale zeigen; keine Fantasie-Features ergänzen.
+- Anwendung: plausible Situation, realistische Körper-/Produktgröße und glaubwürdige Nutzung. Bei Kleidung keine falschen Passformversprechen.
+- Reine Produktaufnahme ist sinnvoll, wenn sie die Käuferfrage besser beantwortet als eine KI-Lifestyle-Szene.
+- Keine KI-Texte, Schriftzüge, Wasserzeichen, Collagen, falschen Hände, zusätzlichen Produkte oder unpassenden Requisiten im Bild. Text wird separat als Overlay gesetzt.
+- Falls die Referenzen nicht ausreichen, um ein Detail sicher darzustellen, verwende eine neutrale, sichere Produktaufnahme statt Details zu erfinden.
+
+ANZAHL UND AUSGABE
 Anzahl Slides: ${n?n:'3-5 passend zum Produkt'}.
-Dramaturgie: Slide 1 stärkstes klares Produktbild plus konkreter Hook. Produkt nicht künstlich verstecken. Danach Alltag/Größenkontext, relevante Detailaufnahme, belegbarer Nutzen bzw. Kaufunsicherheit und abschließender Shop-CTA. Bei weniger Slides Schritte sinnvoll verdichten.
-Käuferfragen priorisieren: Wie groß ist es? Wie sieht Material/Verarbeitung aus? Wie wird es verwendet? Was ist enthalten? Welche Varianten gibt es? Beantworte nur Fragen, die die Eingaben belegen. Sonst Käufer auf Produktdetails/Varianten im Shop verweisen.
-Texte: Hook max. 8 Wörter, meist 3-10 Wörter je Slide, eine Aussage pro Slide. Keine erfundenen Reviews, Tests, Rabatte, Lieferzeiten, Material-/Größenangaben, persönliche Erfahrungen, Heilversprechen oder künstliche Knappheit. Preis nur verwenden, wenn angegeben.
-Bildprompts: Englisch, 9:16, jeweils eigenständiges neues realistisches TikTok-Shop-Werbefoto. Produkt muss klar und groß (ca. 40-60% Bildfläche) erkennbar sein. Referenzbilder sind verbindliche Identitätsreferenzen: Produktform, Proportionen, Farbe und Details bewahren; neue Umgebung, Perspektive und Komposition. Variiere Hero, Anwendung, Nahaufnahme, Nutzenkontext und Abschlussbild. Keine leeren Farbflächen, erfundenen Zubehörteile, deformierten Hände, Text oder Wasserzeichen. Text wird separat überlagert.
-Gib genau 3 Hook-Varianten zurück und verwende die stärkste auf Slide 1. Antworte NUR als JSON: {"format":"","why":"","hook":"","hook_variants":["","",""],"slides":[{"text":"","scene_type":"hero|in_use|detail|benefit|close","image_prompt":""}],"caption":"max 150 Zeichen, hilfreich und suchbar","hashtags":["5-7 passende, ohne #"]}`
+Gib genau 3 Hook-Varianten zurück und verwende die stärkste auf Slide 1. Bildprompts auf Englisch, mit konkreter Kamera-/Szenenbeschreibung und klarer Referenztreue.
+Antworte NUR als JSON:
+{"format":"","why":"","hook":"","hook_variants":["","",""],"slides":[{"text":"","scene_type":"hero|in_use|detail|benefit|close","image_prompt":""}],"caption":"max. 150 Zeichen","hashtags":["5-7 passende Hashtags ohne #"]}
+`;
 }
 $('go').onclick=async()=>{
   if(!$('name').value.trim()){$('status').textContent='Bitte Produktname eingeben.';return}
