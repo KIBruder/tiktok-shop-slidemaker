@@ -31,7 +31,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid v
 .note{font-size:13px;color:var(--mute);margin-top:8px}
 .warn{border-left:4px solid var(--hot);padding:8px 12px;background:var(--bg);font-size:14px;margin-top:12px}
 .slides{display:flex;gap:12px;overflow-x:auto;padding-bottom:10px}
-.slide{flex:0 0 220px}
+.slide{flex:0 0 220px}.refPreview{display:flex;gap:8px;overflow-x:auto;margin-top:8px}.refThumb{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}.slide select{font-size:12px;padding:7px;margin-top:6px}
 .slide canvas{width:220px;height:391px;border-radius:12px;display:block;background:#222}
 .slide textarea{min-height:58px;margin-top:6px;font-size:14px}
 .slide .acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
@@ -62,7 +62,7 @@ th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
 </div>
 <label for="desc">Beschreibung / Vorteile (optional)</label><textarea id="desc" placeholder="Was kann es, für wen ist es?"></textarea>
 <label for="fyp">Was läuft gerade auf deiner FYP? (optional)</label><textarea id="fyp" placeholder="Formate, Sprüche, Sounds, Trends, die du aktuell siehst"></textarea>
-<label for="ref">Offizielles Produktbild aus dem Shop (optional, wird Slide 2)</label><input id="ref" type="file" accept="image/*">
+<label for="ref">Produkt-Referenzbilder (bis zu 8 Bilder)</label><input id="ref" type="file" accept="image/*" multiple><div class="note" id="refInfo">Mehrere Ansichten hochladen: Produkt vorne, Seite, Details und Anwendung. Pro Slide kannst du das passende Referenzbild auswählen.</div><div id="refPreview" class="refPreview"></div>
 <button class="btn" id="go">Slides generieren</button>
 <div class="note status" id="status" role="status" aria-live="polite"></div>
 <div class="warn">Aussagen bleiben ehrlich: keine erfundenen Erfahrungsberichte. KI-Inhalte in TikTok als „KI-generiert“ kennzeichnen.</div>
@@ -105,7 +105,7 @@ th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
 <script>
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let cur=null, refImg=null;
+let cur=null, refImages=[];
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button,.panel').forEach(x=>x.classList.remove('on'));
