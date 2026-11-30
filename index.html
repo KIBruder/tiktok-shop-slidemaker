@@ -96,7 +96,7 @@ th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
 <label for="model">Textmodell</label><input id="model" value="gemini-2.5-flash-lite">
 <label for="style">Bildstil-Zusatz</label><input id="style" value="shot on iPhone, natural light, slightly imperfect, candid, no text, no logos">
 <button class="btn" id="saveS">Speichern</button>
-<div class="note">Der Key bleibt nur in deinem Browser (localStorage). Bilder kommen von Pollinations (gratis, ohne Key). Free-Tier-Limits ändern sich, bei Fehlern kurz warten oder Modellnamen anpassen.</div></div>
+<div class="note">Ohne Gemini-Key funktioniert der Vorlagenmodus lokal und ohne API-Kosten. Mit Gemini-Key nutzt du Googles kostenloses Kontingent (mit Limits). Der Key wird nur in deinem Browser gespeichert. Die Bildgenerierung über den bisherigen Pollinations-Endpunkt kann zeitweise gedrosselt sein.</div></div>
 </section>
 </div>
 
@@ -141,15 +141,29 @@ $('toTrk').onclick=()=>{if(!cur)return;$('tf').value=cur.format;$('th').value=cu
   document.querySelector('[data-t=trk]').click()};
 
 // Generierung
+function localGenerate(){
+  const product=$('name').value.trim(), price=$('price').value.trim(), desc=$('desc').value.trim(), count=+$('slides').value||3;
+  const cleanDesc=desc||'Keine bestätigten Produktdetails angegeben. Deshalb keine konkreten Produktfunktionen behaupten.';
+  const hooks=['Das hätte ich früher entdecken sollen','Kleiner Fund für den Alltag','Schau dir diesen praktischen Fund an'];
+  const slides=[
+    {text:hooks[0],image_prompt:`A candid smartphone photo in a realistic everyday home setting, a person noticing a ${product} on a tidy table, natural window light, authentic imperfect iPhone photography, vertical 9:16, no logos, no text`},
+    {text:product, image_prompt:`A neutral realistic smartphone photo of a ${product} as an ordinary object in a suitable everyday setting, natural light, authentic phone camera look, vertical 9:16, no logos, no text`},
+    {text:cleanDesc.slice(0,90),image_prompt:`A candid lifestyle smartphone photo showing an everyday context related to ${product}, realistic home environment, natural light, vertical 9:16, no logos, no text`},
+    {text:'Wenn es zu dir passt: im Shop ansehen',image_prompt:`A simple realistic smartphone photo of a ${product} in a clean everyday setting, natural light, vertical 9:16, no logos, no text`}
+  ];
+  const chosen=slides.slice(0,Math.max(2,Math.min(5,count)));
+  return {localMode:true,format:'POV / Alltagsfund',why:'Lokaler Vorlagenmodus ohne externe Text-KI. Aussagen basieren nur auf deinen Eingaben.',hook:hooks[0],hook_variants:hooks,slides:chosen,caption:`${hooks[0]}: ${product}${price?' für '+price+' €':''}. Würdest du es ausprobieren?`,hashtags:['tiktokshop','musthave','alltagshelfer','fundstück','shopping']};
+}
 async function gemini(prompt){
-  const s=store.get('tt_set',{});if(!s.key)throw new Error('Bitte zuerst den Gemini-Key unter Einstellungen eintragen.');
+  const s=store.get('tt_set',{});
+  if(!s.key)return localGenerate();
   const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${s.model||'gemini-2.5-flash-lite'}:generateContent?key=${s.key}`,{
     method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',temperature:1}})});
-  const j=await r.json();if(!r.ok)throw new Error(j.error?.message||'API-Fehler');
+  const j=await r.json();if(!r.ok)throw new Error(j.error?.message||'Gemini-API-Fehler. Prüfe Key, Modell und Kontingent.');
   const raw=j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'';
   if(!raw)throw new Error('Die KI hat keine Textantwort geliefert. Bitte erneut versuchen.');
-  let data;try{data=JSON.parse(raw.replace(/^```(?:json)?\\s*/i,'').replace(/```\\s*$/,'').trim())}catch(e){throw new Error('Die KI-Antwort war kein gültiges JSON. Bitte erneut versuchen.');}
+  let data;try{data=JSON.parse(raw.trim())}catch(e){throw new Error('Die KI-Antwort war kein gültiges JSON. Bitte erneut versuchen.');}
   if(!data||!Array.isArray(data.slides)||data.slides.length<2||data.slides.length>5)throw new Error('Ungültige Antwort: Es müssen 2 bis 5 Slides geliefert werden.');
   data.slides=data.slides.map(s=>({text:String(s.text||'').slice(0,220),image_prompt:String(s.image_prompt||'')}));
   data.hashtags=Array.isArray(data.hashtags)?data.hashtags.slice(0,7):[];
@@ -182,9 +196,9 @@ $('go').onclick=async()=>{
     $('result').style.display='block';
     $('slideList').innerHTML='';
     cur.slides.forEach((s,i)=>addSlide(s,i));
-    $('status').textContent='Bilder werden erzeugt (kann je Slide 10-30 s dauern) …';
+    $('status').textContent=(cur.localMode?'Vorlagenmodus ohne Text-KI. ':'')+'Bilder werden erzeugt (kann je Slide 10-30 s dauern) …';
     await Promise.all(cur.slides.map((s,i)=>paint(i)));
-    $('status').textContent='Fertig. Text und Bild pro Slide lassen sich noch ändern.';
+    $('status').textContent=(cur.localMode?'Fertig im lokalen Vorlagenmodus. Für KI-Texte optional Gemini-Key hinterlegen. ':'Fertig. ')+ 'Text und Bild pro Slide lassen sich noch ändern.';
   }catch(e){$('status').textContent='Fehler: '+e.message}
   $('go').disabled=false;
 };
