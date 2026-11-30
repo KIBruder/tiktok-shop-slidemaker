@@ -114,7 +114,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 
 // Einstellungen
 const S=store.get('tt_set',{});
-if(S.key)$('key').value=S.key;const savedModel=S.model==='gemini-2.5-flash-lite'?'gemini-3.5-flash-lite':(S.model||'gemini-3.5-flash-lite');$('model').value=savedModel;if(S.style)$('style').value=S.style;if(S.imageEndpoint)$('imageEndpoint').value=S.imageEndpoint;if(S.imageKey)$('imageKey').value=S.imageKey;
+if(S.key)$('key').value=S.key;const savedModel=S.model==='gemini-2.5-flash-lite'?'gemini-3.5-flash-lite':(S.model||'gemini-3.5-flash-lite');$('model').value=savedModel;if(S.model!==savedModel)store.set('tt_set',{...S,model:savedModel});if(S.style)$('style').value=S.style;if(S.imageEndpoint)$('imageEndpoint').value=S.imageEndpoint;if(S.imageKey)$('imageKey').value=S.imageKey;
 $('saveS').onclick=()=>{store.set('tt_set',{key:$('key').value.trim(),model:$('model').value.trim(),style:$('style').value.trim(),imageEndpoint:$('imageEndpoint').value.trim(),imageKey:$('imageKey').value.trim()});alert('Gespeichert.')};
 
 $('ref').onchange=async e=>{
@@ -219,7 +219,7 @@ function addSlide(s,i){
   $('slideList').appendChild(d);
   $('t'+i).oninput=e=>{cur.slides[i].text=e.target.value;draw(i)};
   $('r'+i).onchange=e=>{cur.slides[i].refIndex=Number(e.target.value);cur.slides[i].img=null;paint(i).catch(err=>$('status').textContent='Fehler: '+err.message)};
-  d.querySelector('[data-r]').onclick=()=>{cur.slides[i].seed=Math.floor(Math.random()*1e6);cur.slides[i].img=null;paint(i).catch(err=>$('status').textContent='Fehler: '+err.message)};
+  d.querySelector('[data-r]').onclick=()=>{cur.slides[i].refIndex=-1;$('r'+i).value='-1';cur.slides[i].seed=Math.floor(Math.random()*1e6);cur.slides[i].img=null;paint(i).catch(err=>$('status').textContent='Fehler: '+err.message)};
   d.querySelector('[data-d]').onclick=()=>dl(i);
 }
 function loadImg(src){return new Promise((res,rej)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>rej(new Error('Bild nicht geladen'));im.src=src})}
